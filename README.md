@@ -33,6 +33,9 @@ je zobrazený v nasledujúcej časti.
 
 ## Unreal Real-Time Prototype
 
+Pri Zimnom viadukte vidno ušliapaný stred cesty, zasnežené okraje dlažby a tenký
+ľad pozdĺž brehov. Jemné vlnky rieky pri oddialení kamery postupne ustupujú.
+
 Vizuál hlavnej Unreal verzie má upravené PBR materiály uniformy a dreva, stabilné
 denné osvetlenie tieňov a jemnejšie prepojenie budov so snehom. Kompaktnejší HUD
 ukazuje postoj, zdravie a pripravenosť; dok schopností aj menu majú jednotnejšie

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Winter viaduct surfaces · 2026-12-06
+
+- Blend packed snow between cobbles into powder at the road shoulders. Keep the
+  paving mask attached to the mesh when later missions move or scale the road.
+- Give the river a quieter centre current, a shallow margin and a narrow ice
+  fringe. Filter small reflected ripples by their projected size.
+
 ### Native Winter Readability and Tactical UI: 2026-10-20
 
 - Fix derived rigs retaining WorldGridMaterial: explicitly bind the supplied

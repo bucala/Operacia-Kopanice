@@ -23,32 +23,77 @@ float dust=smoothstep(.68,.94,n+.08*sin(P.x*.021+P.y*.035));
 return lerp(float3(.19,.14,.10)*grain,snow,dust*.75);
 ''',
 'Stone':road+snow+'''
-float irregular=9*sin(P.x*.041+sin(P.y*.033))+5*sin(P.y*.071);
-float edge=smoothstep(85,160,d+irregular);
-float stone=.72+.32*frac(sin(dot(floor(P.xy/38),float2(127.1,311.7)))*43758.5453);
-return lerp(float3(.23,.26,.27)*stone,snow,edge);
+float wornEdge = smoothstep(48,142,d + 38*(n-.5) + 10*sin(P.y*.041+P.x*.021));
+float footprint = max(length(ddx(P.xy)),length(ddy(P.xy)));
+float grain = sin(P.x*.29+sin(P.y*.17))*sin(P.y*.23);
+grain *= 1-smoothstep(2,9,footprint);
+float mottling = .5+.5*sin(P.x*.059+1.6*sin(P.y*.073))*cos(P.y*.048);
+float3 rock = lerp(float3(.18,.19,.19),float3(.34,.32,.29),mottling) + grain*.018;
+float powder = saturate(.03+.18*n+.84*wornEdge+.16*(mottling-.5));
+return lerp(rock,snow,powder);
 ''',
 'Snow':road+snow+'''
 float river=abs(P.x-(1080+saturate(max(-90-P.y,P.y-1530)/600)*230*sin(P.y*.0025)));
-float wet=(1-smoothstep(78,120,river))*.32;
-float track=(1-smoothstep(75,160,d))*.15;
-return lerp(snow,float3(.31,.40,.44),saturate(wet+track));
+float bank = 1-smoothstep(74,132,river+9*sin(P.y*.047)+14*(n-.5));
+float lane = 1-smoothstep(50,149,d+32*(n-.5));
+float3 packed = lerp(float3(.26,.28,.29),float3(.51,.55,.57),n);
+return lerp(lerp(snow,packed,lane*.87),float3(.38,.47,.51),bank*.61);
 ''',
-'Water':'''float2 q=float2(P.x,P.y-T*22);
-float centre=1080+saturate(max(-90-P.y,P.y-1530)/600)*230*sin(P.y*.0025);
-float shore=smoothstep(54,91,abs(P.x-centre)+2*sin(P.y*.12));
-float a=sin(q.y*.09+sin(q.x*.061)+sin(q.y*.037+q.x*.019));
-float b=sin(q.y*.19+q.x*.075+sin(q.x*.12-q.y*.034));
-float foam=pow(saturate(a*.45+b*.22+.25),7);
-float3 deep=float3(.025,.065,.075)+float3(.016,.03,.032)*(a*.5+.5);
-return lerp(deep,float3(.21,.32,.34),shore*.65)+foam*(.025+shore*.10);
+'Water':'''float centre=1080+saturate(max(-90-P.y,P.y-1530)/600)*230*sin(P.y*.0025);
+float x = P.x-centre;
+float edge = abs(x)+5*sin(P.y*.047)+3*sin(P.y*.115+x*.024);
+float shoal = smoothstep(38,88,edge);
+float ice = smoothstep(72,88,edge);
+float2 q = float2(x,P.y-T*22);
+float eddy = sin(q.y*.031+x*.048+1.4*sin(q.x*.033+q.y*.013))+cos(q.x*.067-q.y*.029);
+float ripple = sin(q.x*.14+q.y*.095+eddy*2.7);
+float detail = 1-smoothstep(2,13,max(length(ddx(q)),length(ddy(q))));
+float glint = smoothstep(.60,1,ripple)*smoothstep(.15,1.35,eddy)*detail;
+float3 water = lerp(float3(.032,.077,.090),float3(.106,.178,.182),shoal);
+return lerp(water+.003*eddy+.014*glint,float3(.49,.61,.65),ice*.88);
 '''}
+
+water_normal = '''
+float centre=1080+saturate(max(-90-P.y,P.y-1530)/600)*230*sin(P.y*.0025);
+float2 q=float2(P.x-centre,P.y-T*22);
+float eddy=sin(q.y*.031+q.x*.048+1.4*sin(q.x*.033+q.y*.013))+cos(q.x*.067-q.y*.029);
+float detail=1-smoothstep(2,13,max(length(ddx(q)),length(ddy(q))));
+float shortWave=detail*cos(q.x*.14+q.y*.095+eddy*2.7);
+float2 tilt=float2(.026*cos(q.x*.067-q.y*.029),.025*sin(q.y*.031+eddy));
+tilt += float2(.036,.024)*shortWave;
+return normalize(float3(tilt*(1-.8*smoothstep(65,85,abs(q.x))),1));
+'''
 for name,code in codes.items():
     mat=ue.load_asset(root+'M_'+name)
     assert mat
     node=lib.get_material_property_input_node(mat,ue.MaterialProperty.MP_BASE_COLOR)
     assert isinstance(node,ue.MaterialExpressionCustom),name
-    node.set_editor_property('code',code)
+    changed = False
+    edits = [(node, code)]
+    if name == 'Water':
+        normal = lib.get_material_property_input_node(mat,ue.MaterialProperty.MP_NORMAL)
+        assert isinstance(normal,ue.MaterialExpressionCustom)
+        edits.append((normal, water_normal))
+    for expression, source in edits:
+        if expression.get_editor_property('code') != source:
+            expression.set_editor_property('code',source)
+            changed = True
+    if name == 'Stone':
+        # Additional missions reposition and scale this same authored road mesh.
+        # Use its original coordinates for centre lines and powder everywhere.
+        position, = lib.get_inputs_for_material_expression(mat,node)
+        if isinstance(position,ue.MaterialExpressionWorldPosition):
+            local = lib.create_material_expression(mat,ue.MaterialExpressionTransformPosition)
+            transform = ue.MaterialPositionTransformSource
+            local.set_editor_property('transform_source_type',transform.TRANSFORMPOSSOURCE_WORLD)
+            local.set_editor_property('transform_type',transform.TRANSFORMPOSSOURCE_LOCAL)
+            assert lib.connect_material_expressions(position,'',local,'')
+            assert lib.connect_material_expressions(local,'',node,'P')
+            changed = True
+        else:
+            assert isinstance(position,ue.MaterialExpressionTransformPosition)
+    if not changed:
+        continue
     lib.recompile_material(mat)
-    ue.EditorAssetLibrary.save_loaded_asset(mat,only_if_is_dirty=False)
+    assert ue.EditorAssetLibrary.save_loaded_asset(mat,only_if_is_dirty=False)
     ue.log('OK_SURFACE_REFINED '+name)

@@ -38,6 +38,19 @@ those materials. It does not modify the source bitmaps. Parameters are AlbedoGam
 AlbedoGain, NormalStrength, RoughnessMin, DielectricSpecular, GroundSnowHeight and
 GroundSnowAmount.
 
+## Winter viaduct surfaces (2026-12-06)
+
+The paving reads its authored road centre lines in mesh space, including when a
+later mission relocates or scales the road. In the viaduct mission the snow
+underneath also follows those lines, leaving compacted grey snow between stones
+and a wider powder transition along the shoulders.
+
+The river shader moves the colour pattern and normals downstream together.
+Shallow margins transition into broken bands of ice along the banks. The finest
+ripples and stone grain fade as their pixel footprint grows. These are surface
+effects on the existing river mesh. Reapply them with
+`Content/Python/refine_surface_transitions.py` after rebuilding terrain materials.
+
 ## Interface
 
 Desktop party frames are horizontal, 216 x 110 px, exposing stance, health,
