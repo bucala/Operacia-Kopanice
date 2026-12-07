@@ -285,7 +285,7 @@ void AOKRTHUD::DrawHUD()
         Unit->Distractions>0 && !Unit->CarriedBody.IsValid());
     Button(TEXT("hand"),X+3*(S+4),Y,S,TEXT("Interakcia (E)"),[PC](){ PC->Arm(EOKOrder::Interact); },PC->bArmed && PC->ArmedOrder==EOKOrder::Interact);
     Button(TEXT("backpack"),X+4*(S+4),Y,S,TEXT("Preniest / polozit telo (B)"),[PC](){ PC->Arm(EOKOrder::Carry); });
-    Button(TEXT("eye"),X+5*(S+4),Y,S,TEXT("Zorne kuzele"),[G](){ G->ToggleCones(); },G->bCones);
+    Button(TEXT("eye"),X+5*(S+4),Y,S,TEXT("Zorné polia hliadok. V pruhoch pomáha plazenie (V)."),[G](){ G->ToggleCones(); },G->bCones);
     Button(TEXT("menu"),X+6*(S+4),Y,S,TEXT("Menu (Esc)"),[G](){ G->ToggleMenu(); });
     const FName StanceIcons[]={TEXT("footprints"),TEXT("move_right"),TEXT("chevron_down"),TEXT("minus")};
     const TCHAR* StanceNames[]={TEXT("Chodza (W)"),TEXT("Beh (R)"),TEXT("Prikrcenie (C)"),TEXT("Plazenie (V)")};

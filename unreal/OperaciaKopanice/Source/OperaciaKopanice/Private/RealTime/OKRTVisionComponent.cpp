@@ -1,8 +1,14 @@
 #include "RealTime/OKRTVisionComponent.h"
 #include "RealTime/OKRTUnit.h"
+#include "RealTime/OKRTGuardController.h"
 #include "Components/CapsuleComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/World.h"
+
+namespace
+{
+    constexpr float PrimaryHalfAngle = 35.f;
+}
 
 UOKRTVisionComponent::UOKRTVisionComponent(const FObjectInitializer& Initializer) : Super(Initializer)
 {
@@ -15,16 +21,8 @@ UOKRTVisionComponent::UOKRTVisionComponent(const FObjectInitializer& Initializer
 void UOKRTVisionComponent::BeginPlay()
 {
     Super::BeginPlay();
-    auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Kopanice/WinterGround/M_TacticalOverlay.M_TacticalOverlay"));
-    for (int32 I=0;I<2;++I)
-    {
-        auto* Material=UMaterialInstanceDynamic::Create(Base,this);
-        if (!Material) continue;
-        Material->SetScalarParameterValue(TEXT("GridVisibility"),0);
-        Material->SetScalarParameterValue(TEXT("Fill"),I ? .10f : .23f);
-        Material->SetVectorParameterValue(TEXT("Color"),I ? FLinearColor(.92f,.48f,.18f,.3f) : FLinearColor(.9f,.12f,.12f,.4f));
-        SetMaterial(I,Material);
-    }
+    auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Kopanice/WinterGround/M_GuardVision.M_GuardVision"));
+    if (ensure(Base)) CreateDynamicMaterialInstance(0,Base);
 }
 bool UOKRTVisionComponent::Sees(const AOKRTUnit* Target,bool& bPrimary) const
 {
@@ -44,16 +42,18 @@ bool UOKRTVisionComponent::Sees(const AOKRTUnit* Target,bool& bPrimary) const
     Params.AddIgnoredActor(Target);
     FHitResult Hit;
     if (GetWorld()->LineTraceSingleByChannel(Hit,Eye,TargetEye,ECC_Visibility,Params)) return false;
-    bPrimary=Distance<NearRange && Dot>FMath::Cos(FMath::DegreesToRadians(35.f));
+    bPrimary=Distance<NearRange && Dot>FMath::Cos(FMath::DegreesToRadians(PrimaryHalfAngle));
     return true;
 }
 void UOKRTVisionComponent::TickComponent(float Delta,ELevelTick Type,FActorComponentTickFunction* Function)
 {
     Super::TickComponent(Delta,Type,Function);
     auto* Unit=Cast<AOKRTUnit>(GetOwner());
-    SetVisibility(bConeVisible && Unit && Unit->IsOperational());
+    const bool Show=bConeVisible && Unit && Unit->IsOperational();
+    const bool JustShown=Show && !IsVisible();
+    SetVisibility(Show);
     Accumulator+=Delta;
-    if (IsVisible() && Accumulator>.12f) { Accumulator=0; Refresh(); }
+    if (Show && (JustShown || Accumulator>.12f)) { Accumulator=0; Refresh(); }
 }
 void UOKRTVisionComponent::Refresh()
 {
@@ -63,32 +63,34 @@ void UOKRTVisionComponent::Refresh()
     FVector Eye; FRotator Rotation;
     Unit->GetActorEyesViewPoint(Eye,Rotation);
     FCollisionQueryParams Params(SCENE_QUERY_STAT(OKRTCone),false,Unit);
-    for (int32 Section=0;Section<2;++Section)
+    if (auto* Material=Cast<UMaterialInstanceDynamic>(GetMaterial(0)))
     {
-        TArray<FVector> V; TArray<int32> Indices;
-        TArray<FVector> Normals; TArray<FVector2D> UV; TArray<FLinearColor> Colors;
-        TArray<FProcMeshTangent> Tangents;
-        constexpr int32 Segments=48;
-        for (int32 I=0;I<=Segments;++I)
-        {
-            const float ZoneAngle=Section ? HalfAngle : FMath::Min(HalfAngle,35.f);
-            const float Angle=FMath::DegreesToRadians(-ZoneAngle+2*ZoneAngle*I/Segments);
-            const FVector Local(FMath::Cos(Angle),FMath::Sin(Angle),0);
-            const FVector Direction=Unit->GetActorRotation().RotateVector(Local);
-            FHitResult Hit;
-            float Reach=FarRange;
-            if (GetWorld()->LineTraceSingleByChannel(Hit,Eye,Eye+Direction*FarRange,ECC_Visibility,Params))
-                Reach=FVector::Dist2D(Eye,Hit.ImpactPoint);
-            const float Start=0;
-            const float End=Section ? Reach : FMath::Min(NearRange,Reach);
-            V.Add(Local*Start); V.Add(Local*End);
-            UV.Add(FVector2D(0,0)); UV.Add(FVector2D(0,0));
-            if (I<Segments)
-            {
-                const int32 A=I*2;
-                Indices.Append({A,A+1,A+3,A,A+3,A+2});
-            }
-        }
-        CreateMeshSection_LinearColor(Section,V,Indices,Normals,UV,Colors,Tangents,false);
+        Material->SetScalarParameterValue(TEXT("NearCm"),NearRange);
+        Material->SetScalarParameterValue(TEXT("NearCos"),FMath::Cos(FMath::DegreesToRadians(PrimaryHalfAngle)));
+        const auto* AI=Cast<AOKRTGuardController>(Unit->GetController());
+        FLinearColor Tint(.20f,.57f,.38f);
+        if (AI && AI->AlertState==EOKAlert::Combat) Tint=FLinearColor(.95f,.10f,.07f);
+        else if (AI && (AI->AlertState==EOKAlert::Investigate || AI->Suspicion>.05f)) Tint=FLinearColor(.98f,.54f,.08f);
+        Material->SetVectorParameterValue(TEXT("GuardTint"),Tint);
     }
+
+    // One clipped fan for both zones. Local XY also drives the material mask.
+    constexpr int32 Segments=48;
+    TArray<FVector> Vertices{FVector::ZeroVector};
+    TArray<FVector2D> UV{FVector2D::ZeroVector};
+    TArray<int32> Indices;
+    for (int32 I=0;I<=Segments;++I)
+    {
+        const float Angle=FMath::DegreesToRadians(-HalfAngle+2*HalfAngle*I/Segments);
+        const FVector Local(FMath::Cos(Angle),FMath::Sin(Angle),0);
+        const FVector Direction=Unit->GetActorRotation().RotateVector(Local);
+        FHitResult Hit;
+        const float Reach=GetWorld()->LineTraceSingleByChannel(Hit,Eye,Eye+Direction*FarRange,ECC_Visibility,Params)
+            ? FVector::Dist2D(Eye,Hit.ImpactPoint) : FarRange;
+        const FVector End=Local*Reach;
+        Vertices.Add(End);
+        UV.Add(FVector2D(End.X,End.Y));
+        if (I>0) Indices.Append({0,I,I+1});
+    }
+    CreateMeshSection_LinearColor(0,Vertices,Indices,{},UV,{},{},false);
 }

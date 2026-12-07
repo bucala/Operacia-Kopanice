@@ -33,8 +33,13 @@ je zobrazený v nasledujúcej časti.
 
 ## Unreal Real-Time Prototype
 
+Pravým kliknutím na hliadku si zobrazíš jej zorné pole. V plnej časti vidí
+aj plaziacu sa postavu. Cez šrafovanú časť môžeš prejsť plazením (V).
+Sleduj aj ostatné hliadky, najmä tam, kde sa ich polia prekrývajú.
+
 Pri Zimnom viadukte vidno ušliapaný stred cesty, zasnežené okraje dlažby a tenký
 ľad pozdĺž brehov. Jemné vlnky rieky pri oddialení kamery postupne ustupujú.
+Pri zrútení mosta vyletí od mostovky sneh a nad sutinami sa rozptýli sivý prach.
 
 Vizuál hlavnej Unreal verzie má upravené PBR materiály uniformy a dreva, stabilné
 denné osvetlenie tieňov a jemnejšie prepojenie budov so snehom. Kompaktnejší HUD

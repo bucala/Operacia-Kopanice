@@ -103,6 +103,12 @@ Current lighting/PBR treatment and compact status/action/menu states:
 | Menu / restart confirmation | Escape / menu Restart |
 | Focus current objective | Crosshair in objective panel |
 
+A solid field marks the guard's central close-range vision. A standing character
+in clear sight there triggers immediate detection. Crawling slows detection in
+the solid field and avoids visual detection by this guard in the striped field.
+Check overlapping patrols and sound before moving. Green indicates patrol,
+amber indicates suspicion or investigation, and red indicates combat.
+
 Numbered party markers remain visible over scenery and select allies on mouse
 right-button release or touch tap. Ctrl toggles an ally; right-clicking a marker never moves or
 attacks. First aid can target an ally marker; other armed abilities cannot. Right-click still cancels

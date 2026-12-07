@@ -4,6 +4,8 @@
 #include "RealTime/OKRTVisionComponent.h"
 #include "RealTime/OKRTPlayerController.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Navigation/OKViaductActor.h"
 #include "UnrealClient.h"
 
 // Exercises the authored mission using player orders only. Guards keep their normal
@@ -116,16 +118,34 @@ void AOKRTGameMode::MissionSmokeTick(float Delta)
         Next(); break;
     case 5:
         if (Party[0]->QueueSize() || Party[1]->QueueSize()) return;
+        CameraDistance=1700;
+        FocusWorld(Bridge->GetActorLocation());
         Interact(Party[0]); Next(); break;
     case 6:
         if (Party[0]->QueueSize()) return;
+        if (Now-StageStarted<.78) return;
         Require(bBridgeDestroyed,TEXT("live mission sabotage"));
+        {
+            TArray<AActor*> Plumes;
+            UGameplayStatics::GetAllActorsWithTag(GetWorld(),TEXT("CollapseDust"),Plumes);
+            Require(Plumes.Num()==1,TEXT("live bridge collapse emits one dust plume"));
+            if (SmokeStage<0) return;
+            FScreenshotRequest::RequestScreenshot(TEXT("OKRT_BridgeCollapse.png"),false,false);
+        }
+        Next(); SmokeStage=9; break;
+    case 9:
+        if (Now-StageStarted<4) return;
         for (AOKRTUnit* Unit:Party)
         { FOKRTOrder Order; Order.Kind=EOKOrder::Stance; Order.Stance=EOKStance::Walk; Unit->Submit(Order); }
         Move(Party[0],ExitLocation+FVector(0,-40,0)); Move(Party[1],ExitLocation+FVector(0,40,0));
-        Next(); break;
+        SmokeStage=7; break;
     case 7:
         if (!bWon) return;
+        {
+            TArray<AActor*> Plumes;
+            UGameplayStatics::GetAllActorsWithTag(GetWorld(),TEXT("CollapseDust"),Plumes);
+            Require(Plumes.IsEmpty(),TEXT("collapse effect expires before extraction"));
+        }
         Require(Party[0]->Health==100 && Party[1]->Health==100,TEXT("live mission extraction without damage or killed guards"));
         Require(!HasCompletePath(FVector(720,720,0),DetonatorLocation),TEXT("live sabotage removes bridge route"));
         FScreenshotRequest::RequestScreenshot(TEXT("OKRT_MissionWin.png"),false,false);

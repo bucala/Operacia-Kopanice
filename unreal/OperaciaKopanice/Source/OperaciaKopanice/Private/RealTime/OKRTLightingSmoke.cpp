@@ -77,6 +77,19 @@ void AOKRTGameMode::LightingSmokeTick()
     if (SmokeStage==18)
     {
         if (Now-StageStarted<.5) return;
+        // The eastern patrol faces open snow at deployment. Frame its near and far zones.
+        const AOKRTUnit* Guard=Enemies.Last();
+        CameraTarget=Guard->Feet()+Guard->GetActorForwardVector()*400;
+        CameraDistance=2050; UpdateCamera(); Next(); return;
+    }
+    if (SmokeStage==19)
+    {
+        if (Now-StageStarted<3) return;
+        Capture(TEXT("Patrol")); Next(); return;
+    }
+    if (SmokeStage==20)
+    {
+        if (Now-StageStarted<.5) return;
         Require(HasCompletePath(Party[0]->Feet(),DetonatorLocation) && HasCompletePath(Party[0]->Feet(),ExitLocation),
             TEXT("lighting and bridge changes preserve mission navigation"));
         if (SmokeStage<0) return;

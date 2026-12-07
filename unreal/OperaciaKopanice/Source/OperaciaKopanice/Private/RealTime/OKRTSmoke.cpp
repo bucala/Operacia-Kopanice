@@ -153,6 +153,16 @@ void AOKRTGameMode::SmokeTick()
             Party[1]->SetActorLocation(FVector(720,930,90));
             bool Primary=false;
             Require(Enemies[0]->Vision->Sees(Party[1],Primary) && Primary,TEXT("primary cone geometry"));
+            const auto* Observer=CastChecked<AOKRTGuardController>(Enemies[0]->GetController());
+            const EOKStance SavedStance=Party[1]->Stance;
+            bool Instant=false;
+            Party[1]->SetStance(EOKStance::Prone);
+            Require(Observer->DetectionRate(Party[1],Instant)>0 && !Instant,
+                TEXT("prone unit remains detectable in the solid core"));
+            Party[1]->SetActorLocation(FVector(720,1260,90));
+            Require(Enemies[0]->Vision->Sees(Party[1],Primary) && !Primary &&
+                Observer->DetectionRate(Party[1],Instant)==0,TEXT("striped range conceals a prone unit in clear line of sight"));
+            Party[1]->SetStance(SavedStance);
             Party[1]->SetActorLocation(FVector(450,270,90));
             Enemies[0]->SetActorRotation((Party[1]->Feet()-Enemies[0]->Feet()).Rotation());
             Require(!Enemies[0]->Vision->Sees(Party[1],Primary),TEXT("cabin occludes sight"));

@@ -18,6 +18,7 @@
 #include "Components/SplineComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
+#include "RealTime/OKCollapseDust.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Camera/CameraActor.h"
@@ -495,6 +496,8 @@ void AOKRTGameMode::Interact(AOKRTUnit* Unit,EOKInteraction Kind)
         if (!OKMissions::CanExecute(Mission(),State,EOKInteraction::DetonateBridge))
         { Message=TEXT("Najprv presunte cely tim na vychodny breh."); return; }
         BreakBridge();
+        // Only a live collapse emits dust. Restoring the wreck uses BreakBridge directly.
+        GetWorld()->SpawnActor<AOKCollapseDust>(Bridge->GetActorLocation()+FVector(0,0,110),FRotator::ZeroRotator);
         Noise(Unit,FVector(1080,720,0),1,1600,TEXT("Explosion"));
         Message=TEXT("Most zniceny. Ustupte spolu."); return;
     }

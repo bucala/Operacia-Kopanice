@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Winter bridge collapse and guard vision · 2026-12-07
+
+- Trigger a short snow burst and a slower rising dust plume during the live
+  viaduct collapse. The material uses the mission clock and freezes during
+  tactical pause. Loading the destroyed bridge skips the one-shot effect.
+- Display a solid near field and diagonal hatching in peripheral vision. Both
+  use one obstacle-clipped mesh per visible guard and share the AI's angle and
+  range settings. Patrol, suspicion and combat have distinct tints.
+- Add a posture hint to the eye button and a patrol close-up to the lighting
+  review. The integration test checks prone detection in both zones.
+
 ### Winter viaduct surfaces · 2026-12-06
 
 - Blend packed snow between cobbles into powder at the road shoulders. Keep the
