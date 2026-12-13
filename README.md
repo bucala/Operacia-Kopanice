@@ -112,6 +112,8 @@ a trasy hliadok. Väčšie misie majú dve mobilné hliadky a jedného pevného 
 plazenie je vizuálne bezpečné vo vzdialenej zóne, nie v blízkej ani pred hlukom.
 Táto úprava sa týka iba hlavnej Unreal verzie; webové ovládanie zostáva nezmenené.
 
+V hlavnej verzii sa krok oboch členov tímu aj hliadok prispôsobuje rýchlosti. Na snehu ostávajú dočasné odtlačky topánok, ktoré po 15 sekundách začnú miznúť.
+
 Modernizácia hlavnej verzie pridáva tímový **Command Mode**: Z otvorí samostatný
 návrh jednej akcie pre každú postavu, Enter spustí presun a akcie sa uvoľnia až po
 pripravení všetkých zapojených členov. Neplatný plán nenahradí existujúce rozkazy.

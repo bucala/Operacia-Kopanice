@@ -11,7 +11,7 @@ for name in ('Cabin', 'Car', 'Partisan'):
         assert abs(size.z-180)<1, str(size)
         assert max(size.x,size.y)<120, 'Display plinth was not removed'
     elif name == 'Cabin':
-        assert abs(max(size.x,size.y)-330)<1, str(size)
+        assert 295 < max(size.x,size.y) < 305 and 238 < size.z < 244, str(size)
     else:
         assert abs(max(size.x,size.y)-520)<1, str(size)
     mat = ue.load_asset(root+'/M_'+name)

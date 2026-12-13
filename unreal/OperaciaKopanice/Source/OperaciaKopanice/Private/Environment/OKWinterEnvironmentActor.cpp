@@ -22,6 +22,7 @@ bool AOKWinterEnvironmentActor::BuildEnvironment()
         auto* Component=Actor->GetStaticMeshComponent();
         Component->SetMobility(EComponentMobility::Movable);
         Component->SetStaticMesh(Asset);
+        Component->SetReceivesDecals(Asset->GetFName()==TEXT("SM_OK_WinterGround"));
         Component->SetCollisionProfileName(TEXT("NoCollision"));
         Component->SetCanEverAffectNavigation(false);
         Actor->SetActorScale3D(FVector(Scale));
@@ -44,8 +45,7 @@ bool AOKWinterEnvironmentActor::BuildEnvironment()
     if (auto* Cabin=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/Supplied/Cabin/SM_OK_Cabin.SM_OK_Cabin")))
     {
         // Background buildings do not introduce new tactical cover or block walkable cells.
-        const FVector Size=Cabin->GetBoundingBox().GetSize();
-        const float Scale=OKLayout::UniformScale(OKLayout::EObject::Cabin,Size.X,Size.Y);
+        const float Scale=OKLayout::UniformScale(OKLayout::EObject::Cabin,330.f,330.f);
         auto* Alternate=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/Supplied/CabinAlt/SM_OK_CabinAlt.SM_OK_CabinAlt"));
         int32 Index=0;
         for (const FVector P : {FVector(230,-660,-47),FVector(1740,-660,-47),
@@ -54,8 +54,10 @@ bool AOKWinterEnvironmentActor::BuildEnvironment()
             const bool bAlternate=Alternate && (Index==1 || Index==2);
             auto* Asset=bAlternate ? Alternate : Cabin;
             const FVector Bounds=Asset->GetBoundingBox().GetSize();
-            auto* Building=Place(Asset,P,FRotator(0,Index==2 ? 90 : Index==3 ? 180 : 0,0),
-                bAlternate ? OKLayout::UniformScale(OKLayout::EObject::Cabin,Bounds.X,Bounds.Y) : Scale);
+            const float BuildingScale=bAlternate ? OKLayout::UniformScale(OKLayout::EObject::Cabin,Bounds.X,Bounds.Y) : Scale;
+            const double GroundZ=(P.Y<0 ? 11. : -10.)-(bAlternate ? Bounds.Z*BuildingScale*.19 : 0.);
+            const FVector Pivot(P.X,P.Y,GroundZ-Asset->GetBoundingBox().Min.Z*BuildingScale);
+            auto* Building=Place(Asset,Pivot,FRotator(0,Index==2 ? 90 : Index==3 ? 180 : 0,0),BuildingScale);
             Building->Tags.Add(TEXT("Cabin4x4"));
             if (bAlternate) Building->Tags.Add(TEXT("SuppliedCabinAlt"));
             ++Index;

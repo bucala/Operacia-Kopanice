@@ -14,13 +14,17 @@ for ax,ay,bx,by in segments:
 snow='''float2 q=P.xy*.004; float2 i=floor(q), f=frac(q); f=f*f*(3-2*f);
 float4 h=frac(sin(float4(dot(i,float2(127.1,311.7)),dot(i+float2(1,0),float2(127.1,311.7)),dot(i+float2(0,1),float2(127.1,311.7)),dot(i+1,float2(127.1,311.7))))*43758.5453);
 float n=lerp(lerp(h.x,h.y,f.x),lerp(h.z,h.w,f.x),f.y);
-float3 snow=lerp(float3(.62,.71,.79),float3(.86,.89,.92),.52+n*.48);
+float drifts=.5+.5*sin(P.x*.018+P.y*.012+sin(P.y*.008)*2.1)*cos(P.y*.016);
+float3 snow=lerp(float3(.59,.69,.82),float3(.89,.93,.97),.33+n*.43+drifts*.24);
 '''
 codes={
 'Wood':snow+'''
 float grain=.72+.25*sin(P.x*.12+sin(P.y*.011)*2)*sin(P.x*.34+P.y*.004)+.09*sin(P.y*.043);
 float dust=smoothstep(.68,.94,n+.08*sin(P.x*.021+P.y*.035));
-return lerp(float3(.19,.14,.10)*grain,snow,dust*.75);
+float upward=abs(normalize(cross(ddy(P),ddx(P))).z);
+float weather=.5+.5*cos(P.y*.062+sin(P.x*.074));
+float3 timber=lerp(float3(.135,.092,.069),float3(.235,.175,.136),weather)*grain;
+return lerp(timber,snow,dust*(.09+.66*upward));
 ''',
 'Stone':road+snow+'''
 float wornEdge = smoothstep(48,142,d + 38*(n-.5) + 10*sin(P.y*.041+P.x*.021));

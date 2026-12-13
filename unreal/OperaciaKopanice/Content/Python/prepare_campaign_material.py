@@ -14,7 +14,8 @@ node.set_editor_property('code', '''
 float2 q=P.xy*.004; float2 i=floor(q), f=frac(q); f=f*f*(3-2*f);
 float4 h=frac(sin(float4(dot(i,float2(127.1,311.7)),dot(i+float2(1,0),float2(127.1,311.7)),dot(i+float2(0,1),float2(127.1,311.7)),dot(i+1,float2(127.1,311.7))))*43758.5453);
 float n=lerp(lerp(h.x,h.y,f.x),lerp(h.z,h.w,f.x),f.y);
-return lerp(float3(.62,.71,.79),float3(.86,.89,.92),.52+n*.48);
+float drifts=.5+.5*sin(P.x*.018+P.y*.012+sin(P.y*.008)*2.1)*cos(P.y*.016);
+return lerp(float3(.59,.69,.82),float3(.89,.93,.97),.33+n*.43+drifts*.24);
 ''')
 ue.MaterialEditingLibrary.recompile_material(material)
 library.save_loaded_asset(material, only_if_is_dirty=False)

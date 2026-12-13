@@ -19,15 +19,24 @@ AStaticMeshActor* AOKRTGameMode::MissionProp(const TCHAR* Path,FVector Center,FV
     // Imported props use different forward axes. Fit vehicles along their long
     // dimension while retaining their proportions and the requested world yaw.
     const bool Swap=Footprint.X>Footprint.Y && Size.Y>Size.X;
-    const float Scale=Swap ? FMath::Min(Footprint.X/Size.Y,Footprint.Y/Size.X) : FMath::Min(Footprint.X/Size.X,Footprint.Y/Size.Y);
+    const float Scale=Asset->GetFName()==TEXT("SM_OK_Cabin") ? Footprint.X/330.f :
+        Swap ? FMath::Min(Footprint.X/Size.Y,Footprint.Y/Size.X) : FMath::Min(Footprint.X/Size.X,Footprint.Y/Size.Y);
     const FRotator Rotation(0,Yaw+(Swap ? 90 : 0),0);
     const FVector Pivot(Box.GetCenter().X,Box.GetCenter().Y,Box.Min.Z);
-    auto* Actor=Place(Path,Center-Rotation.RotateVector(Pivot*Scale),Scale);
+    // The campaign snow plane sits at -8 cm. Keep the road layers at their authored Z.
+    const bool bSupplies=Asset->GetFName()==TEXT("SM_OK_SupplyCrate");
+    const bool bVehicle=Tag==TEXT("MissionVehicle") || Tag==TEXT("MissionCommandPost");
+    const float Sink=Tag==TEXT("MissionCabin") || bVehicle ? 10.f :
+        bSupplies ? 8.f : Tag==TEXT("StealthCover") ? 16.f : 0.f;
+    // The alternate scan includes a skirt below the wall line.
+    const double Skirt=Asset->GetFName()==TEXT("SM_OK_CabinAlt") ? Size.Z*Scale*.19 : 0.;
+    const FVector GroundedCenter=Center-FVector(0,0,Sink+Skirt);
+    auto* Actor=Place(Path,GroundedCenter-Rotation.RotateVector(Pivot*Scale),Scale);
     Actor->SetActorRotation(Rotation); Actor->Tags.Add(Tag);
     if (Blocking)
     {
         const FVector Extent(Size.X*Scale*.46f,Size.Y*Scale*.46f,Size.Z*Scale*.5f);
-        auto* BoxCollider=Collider(Center+FVector(0,0,Extent.Z),Extent,Tag);
+        auto* BoxCollider=Collider(GroundedCenter+FVector(0,0,Extent.Z),Extent,Tag);
         BoxCollider->SetWorldRotation(Rotation);
     }
     return Actor;

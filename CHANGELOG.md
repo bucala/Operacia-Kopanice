@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Winter palette, grounded cabins and boot prints · 2026-12-13
+
+- Add cool daylight in shadows and wind-shaped snow detail across the campaign.
+- Trim the imported wooden cabin's display base and place cabin foundations at
+  the snow surface.
+- Drive ankle motion by travel speed with separate planted and lifted phases.
+  Footfalls leave fading boot impressions on snowy walkable ground.
+- Smooth changes of travel direction and stopping for the party and guards.
+- Ground campaign vehicles and supplies, vary timber grain and powder, and
+  adjust vehicle roughness and metallic response beneath accumulated snow.
+
 ### Winter bridge collapse and guard vision · 2026-12-07
 
 - Trigger a short snow burst and a slower rising dust plume during the live

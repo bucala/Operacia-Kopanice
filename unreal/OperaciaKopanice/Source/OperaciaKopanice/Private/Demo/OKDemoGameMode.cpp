@@ -155,7 +155,9 @@ void AOKDemoGameMode::BuildScene()
         Component->SetStaticMesh(DetailedCabin);
         Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         const FVector Size=DetailedCabin->GetBoundingBox().GetSize();
-        Cabin->SetActorScale3D(FVector(OKLayout::UniformScale(OKLayout::EObject::Cabin,Size.X,Size.Y)));
+        const float Scale=OKLayout::UniformScale(OKLayout::EObject::Cabin,Size.X,Size.Y);
+        Cabin->SetActorScale3D(FVector(Scale));
+        Cabin->SetActorLocation(FVector(450,270,-12-DetailedCabin->GetBoundingBox().Min.Z*Scale));
         Cabin->Tags.Add(TEXT("Cabin4x4"));
         UE_LOG(LogTemp,Display,TEXT("OK_DETAIL_CABIN: imported mesh loaded"));
     }

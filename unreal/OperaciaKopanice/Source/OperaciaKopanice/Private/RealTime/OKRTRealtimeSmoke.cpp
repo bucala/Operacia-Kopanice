@@ -4,6 +4,9 @@
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "UnrealClient.h"
+#include "Components/DecalComponent.h"
+#include "GameFramework/WorldSettings.h"
+#include "Materials/MaterialInterface.h"
 
 void AOKRTGameMode::RealtimeSmokeTick()
 {
@@ -15,13 +18,26 @@ void AOKRTGameMode::RealtimeSmokeTick()
     {
     case 0:
         Require(!bTacticalPause && !bMenu && !GetWorld()->IsPaused(),TEXT("production deployment starts running without a Space press"));
+        CameraTarget=FVector(300,1060,0); CameraDistance=1100; UpdateCamera();
         Select(0); PausePosition=Party[0]->Feet();
-        { FOKRTOrder O; O.Location=FVector(720,1260,0); Require(Command(O),TEXT("movement accepted immediately without advancing a turn")); }
+        { FOKRTOrder O; O.Location=FVector(300,920,0); Require(Command(O),TEXT("movement accepted immediately without advancing a turn")); }
         Next(); break;
     case 1:
         if (Now-StageStarted<3) return;
         Require(FVector::Dist2D(PausePosition,Party[0]->Feet())>120,TEXT("character moves continuously after one destination command"));
         Require(!bTacticalPause && !GetWorld()->IsPaused(),TEXT("movement never automatically pauses the simulation"));
+        {
+            TArray<UDecalComponent*> Decals;
+            GetWorld()->GetWorldSettings()->GetComponents(Decals);
+            const int32 Prints=Decals.FilterByPredicate([](const UDecalComponent* Decal)
+            {
+                const FVector P=Decal->GetComponentLocation();
+                return FMath::Abs(P.X-300.)<55. && P.Y>850. && P.Y<1410. &&
+                    Decal->GetDecalMaterial() && Decal->GetDecalMaterial()->GetFName()==TEXT("M_SnowFootprint");
+            }).Num();
+            Require(Prints>=3,TEXT("real-time steps leave successive snow boot impressions"));
+            FScreenshotRequest::RequestScreenshot(TEXT("OKRT_SnowTracks.png"),false,false);
+        }
         Next(); break;
     case 2:
         bRealtimeSawPatrol|=Enemies.ContainsByPredicate([](const auto& U) { return U->GetVelocity().Size2D()>5; });
@@ -32,7 +48,7 @@ void AOKRTGameMode::RealtimeSmokeTick()
     case 3:
         if (Now-StageStarted<1) return;
         Require(GetWorld()->IsPaused() && Party[0]->Feet().Equals(PausePosition,1),TEXT("optional tactical pause freezes movement"));
-        { FOKRTOrder O; O.Location=FVector(810,1260,0); Require(Command(O),TEXT("tactical pause accepts a queued command")); }
+        { FOKRTOrder O; O.Location=FVector(300,800,0); Require(Command(O),TEXT("tactical pause accepts a queued command")); }
         OpenMenuPage(EOKMenuPage::Pause); MenuBack();
         Require(bTacticalPause && GetWorld()->IsPaused(),TEXT("leaving menu preserves an explicitly requested tactical pause"));
         TogglePause(); PausePosition=Party[0]->Feet(); Next(); break;

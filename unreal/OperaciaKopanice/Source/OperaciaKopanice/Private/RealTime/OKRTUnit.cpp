@@ -36,10 +36,12 @@ AOKRTUnit::AOKRTUnit()
     Visual->SetupAttachment(GetRootComponent());
     Visual->SetCollisionProfileName(TEXT("NoCollision"));
     Visual->SetCanEverAffectNavigation(false);
+    Visual->SetReceivesDecals(false);
     AnimatedVisual=CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("AnimatedCharacter"));
     AnimatedVisual->SetupAttachment(Visual);
     AnimatedVisual->SetCollisionProfileName(TEXT("NoCollision"));
     AnimatedVisual->SetCanEverAffectNavigation(false);
+    AnimatedVisual->SetReceivesDecals(false);
     AnimatedVisual->SetBoundsScale(1.6f);
     Vision=CreateDefaultSubobject<UOKRTVisionComponent>(TEXT("VisionCone"));
     Vision->SetupAttachment(GetRootComponent());
@@ -464,7 +466,8 @@ bool AOKRTUnit::WakeUp()
     GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     Visual->SetRelativeRotation(FRotator::ZeroRotator);
     Visual->SetRelativeLocation(FVector(0,0,-87));
-    SmoothedSpeed=MotionBlend=CrouchBlend=ProneBlend=0;
+    StepDirection=FVector::ZeroVector;
+    GaitPhase=SmoothedSpeed=MotionBlend=CrouchBlend=ProneBlend=0;
     SetStance(EOKStance::Walk); UpdateAnimation(0);
     if (auto* Game=GetWorld()->GetAuthGameMode<AOKRTGameMode>()) Vision->bConeVisible=Game->bCones;
     if (auto* AI=Cast<AOKRTGuardController>(GetController()))

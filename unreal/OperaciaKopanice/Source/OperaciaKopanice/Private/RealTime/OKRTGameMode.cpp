@@ -61,6 +61,8 @@ AStaticMeshActor* AOKRTGameMode::Place(const TCHAR* Path,FVector Location,float 
     auto* Mesh=Actor->GetStaticMeshComponent();
     Mesh->SetMobility(EComponentMobility::Movable);
     Mesh->SetStaticMesh(Asset);
+    // Snow impressions must not project onto wheels, crates or facades.
+    Mesh->SetReceivesDecals(Asset->GetFName()==TEXT("Plane") && Scale<3000.f);
     Mesh->SetCollisionProfileName(TEXT("NoCollision"));
     Mesh->SetCanEverAffectNavigation(false);
     Actor->SetActorScale3D(FVector(Scale));
@@ -180,7 +182,7 @@ void AOKRTGameMode::BuildScene()
     auto* SunComponent=CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
     SunComponent->SetMobility(EComponentMobility::Movable);
     SunComponent->SetIntensity(3.f);
-    SunComponent->SetLightColor(FLinearColor(1.f,.97f,.93f));
+    SunComponent->SetLightColor(FLinearColor(1.f,.992f,.976f));
     SunComponent->SetForwardShadingPriority(1);
     SunComponent->SetLightSourceAngle(2.f);
     SunComponent->SetAtmosphereSunLight(true);
@@ -192,13 +194,13 @@ void AOKRTGameMode::BuildScene()
     auto* SkyComponent=Sky->GetLightComponent();
     SkyComponent->SetMobility(EComponentMobility::Movable);
     SkyComponent->SetIntensity(3.5f);
-    SkyComponent->SetLightColor(FLinearColor::White);
+    SkyComponent->SetLightColor(FLinearColor(.78f,.89f,1.f));
     // A specified daylight probe works at low quality and in a paused first frame.
     // It does not depend on realtime sky-capture support or its startup history.
     SkyComponent->SourceType=SLS_SpecifiedCubemap;
     SkyComponent->SetCubemap(LoadObject<UTextureCube>(nullptr,TEXT("/Engine/MapTemplates/Sky/DaylightAmbientCubemap.DaylightAmbientCubemap")));
     SkyComponent->bLowerHemisphereIsBlack=true;
-    SkyComponent->SetLowerHemisphereColor(FLinearColor(.55f,.60f,.66f));
+    SkyComponent->SetLowerHemisphereColor(FLinearColor(.53f,.62f,.76f));
     SkyComponent->OcclusionMaxDistance=80.f;
     SkyComponent->SetOcclusionContrast(0.f);
     SkyComponent->SetOcclusionExponent(1.f);
@@ -230,9 +232,10 @@ void AOKRTGameMode::BuildScene()
     auto* Cabin=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/Supplied/Cabin/SM_OK_Cabin.SM_OK_Cabin"));
     if (Cabin)
     {
-        const auto Size=Cabin->GetBoundingBox().GetSize();
-        Place(TEXT("/Game/Kopanice/Supplied/Cabin/SM_OK_Cabin.SM_OK_Cabin"),FVector(450,270,-65),
-            OKLayout::UniformScale(OKLayout::EObject::Cabin,Size.X,Size.Y));
+        constexpr float AuthoredWidth=330.f;
+        const float Scale=OKLayout::UniformScale(OKLayout::EObject::Cabin,AuthoredWidth,AuthoredWidth);
+        const float Base=Cabin->GetBoundingBox().Min.Z;
+        Place(TEXT("/Game/Kopanice/Supplied/Cabin/SM_OK_Cabin.SM_OK_Cabin"),FVector(450,270,-12-Base*Scale),Scale);
     }
     auto* Car=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/Supplied/Car/SM_OK_Car.SM_OK_Car"));
     if (Car)
@@ -281,7 +284,7 @@ void AOKRTGameMode::BuildScene()
     Lens->bOverrideAspectRatioAxisConstraint=true;
     Lens->SetAspectRatioAxisConstraint(EAspectRatioAxisConstraint::AspectRatio_MaintainXFOV);
     Lens->PostProcessSettings.bOverride_AutoExposureBias=true;
-    Lens->PostProcessSettings.AutoExposureBias=-.65f;
+    Lens->PostProcessSettings.AutoExposureBias=-.49f;
     // Stable tactical exposure: orbiting from snow to a dark wall must not pump
     // exposure or retain an adapted dark frame when the simulation is paused.
     Lens->PostProcessSettings.bOverride_AutoExposureMethod=true;
@@ -300,6 +303,8 @@ void AOKRTGameMode::BuildScene()
     Lens->PostProcessSettings.ColorContrast=FVector4(1.f,1.f,1.f,1.f);
     Lens->PostProcessSettings.bOverride_ColorGamma=true;
     Lens->PostProcessSettings.ColorGamma=FVector4(1.f,1.f,1.f,1.f);
+    Lens->PostProcessSettings.bOverride_ColorGainShadows=true;
+    Lens->PostProcessSettings.ColorGainShadows=FVector4(.93f,1.005f,1.10f,1.f);
     Lens->PostProcessSettings.bOverride_BloomIntensity=true;
     Lens->PostProcessSettings.BloomIntensity=.1f;
     // Camera orbit and zoom are allowed while tactical pause is active. Do not

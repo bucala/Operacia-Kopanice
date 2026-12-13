@@ -69,10 +69,12 @@ private:
     float NoiseClock=0;
     float VisualHeight=180;
     float GaitPhase=0;
+    FVector StepDirection=FVector::ZeroVector;
     float SmoothedSpeed=0;
     float MotionBlend=0;
     float CrouchBlend=0;
     float ProneBlend=0;
+    void LeaveSnowFootprint(FVector Position) const;
     int32 ReadyBatch=0;
     bool AwaitSynchronization(const FOKRTOrder& Order);
     bool IsSyncReady(int32 Batch) const;

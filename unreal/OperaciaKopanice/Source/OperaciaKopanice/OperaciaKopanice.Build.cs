@@ -5,6 +5,7 @@ public class OperaciaKopanice : ModuleRules
 	public OperaciaKopanice(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		PrivateDependencyModuleNames.Add("AnimationCore");
 
 		PublicDependencyModuleNames.AddRange(new[]
 		{
