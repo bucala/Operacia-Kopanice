@@ -36,8 +36,10 @@ void AOKRTUnit::UpdateAnimation(float Delta)
     GaitPhase=FMath::Frac(GaitPhase+PhaseAdvance);
     // Arm reaches the opposite extreme at foot contact.
     const float Swing=FMath::Cos(2*PI*GaitPhase)*MotionBlend;
+    // Give the fully extended bind legs enough reach at heel strike.
+    const float Settle=FMath::Lerp(8.5f,10.f,Run)*MotionBlend*(1-FMath::Max(CrouchBlend,ProneBlend));
     Visual->SetRelativeLocation(FVector(-75*ProneBlend,0,
-        -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3+24*ProneBlend));
+        -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3+24*ProneBlend-Settle));
     Visual->SetRelativeRotation(FRotator(85*ProneBlend,0,0));
     auto* Rig=Cast<USkeletalMesh>(AnimatedVisual->GetSkinnedAsset());
     if (!Rig) return;
@@ -74,12 +76,17 @@ void AOKRTUnit::UpdateAnimation(float Delta)
     // Drive the ankle back at ground speed over the stance part of each cycle.
     // Only the swing part lifts, so feet no longer slide in a sine-wave arc.
     const FVector Travel=StepDirection;
-    const float StanceFraction=FMath::Lerp(.60f,.52f,Run);
+    const float StanceFraction=FMath::Lerp(.49f,.34f,Run);
     const double MeshScale=AnimatedVisual->GetRelativeScale3D().X;
     for (int32 Side=0;Side<2;++Side)
     {
         const int32 Foot=Ref.FindBoneIndex(Side==0 ? TEXT("foot_l") : TEXT("foot_r"));
-        if (Foot==INDEX_NONE || ProneBlend>.98f) continue;
+        FFootContact& Contact=FootContacts[Side];
+        if (Foot==INDEX_NONE || ProneBlend>.98f)
+        {
+            Contact={};
+            continue;
+        }
         const int32 Calf=Ref.GetParentIndex(Foot);
         const int32 Thigh=Ref.GetParentIndex(Calf);
         const float Offset=.5f*Side;
@@ -88,16 +95,53 @@ void AOKRTUnit::UpdateAnimation(float Delta)
         const double Step=Stride*StanceFraction*.5/MeshScale;
         const float Progress=Phase<StanceFraction ? 1.f-2*Phase/StanceFraction : -1.f+2*FMath::SmoothStep(0.f,1.f,Air);
         FVector Target=Rest[Foot].GetLocation()+Travel*(Step*Progress*MotionBlend);
-        Target.Z+=FMath::Square(FMath::Sin(PI*Air))*FMath::Lerp(14.f,29.f,Run)*MotionBlend/MeshScale;
+        Target.Z+=Settle/MeshScale;
+        const FTransform& MeshToWorld=AnimatedVisual->GetComponentTransform();
+        const bool bTouchdown=PhaseAdvance>0 && Phase<FMath::Frac(PreviousPhase+Offset);
+        if (Speed2D<5 || MotionBlend<.35f || ProneBlend>.15f || !GetCharacterMovement()->IsMovingOnGround())
+        {
+            // Ease the last steering correction out while the legs settle.
+            Contact.bPlanted=false;
+            Contact.ReleaseOffset*=1.f-Response;
+            Target+=Contact.ReleaseOffset;
+        }
+        else if (Air<=0)
+        {
+            if (bTouchdown || !Contact.bPlanted)
+            {
+                Contact.Position=MeshToWorld.TransformPosition(Target);
+                Contact.bPlanted=true;
+            }
+            // Hold the horizontal contact through steering, but release on
+            // large corrections and teleports before the legs can cross.
+            const FVector Anchor=MeshToWorld.InverseTransformPosition(Contact.Position);
+            const FVector Error(Anchor.X-Target.X,Anchor.Y-Target.Y,0);
+            if (Error.Size2D()*MeshScale>32.)
+            {
+                Contact={};
+            }
+            else
+            {
+                Target+=Error;
+                Contact.ReleaseOffset=Error;
+            }
+        }
+        else
+        {
+            Contact.bPlanted=false;
+            if (Air>=.75f) Contact.ReleaseOffset=FVector::ZeroVector;
+            Target+=Contact.ReleaseOffset*(1-FMath::SmoothStep(0.f,.75f,Air));
+        }
+        Target.Z+=FMath::Square(FMath::Sin(PI*Air))*FMath::Lerp(10.f,21.f,Run)*MotionBlend/MeshScale;
         FTransform Hip=Pose[Thigh], Knee=Pose[Calf], Ankle=Pose[Foot];
-        const FVector Pole=Knee.GetLocation()+FVector(80/MeshScale,0,0);
+        const FVector Pole=Hip.GetLocation()+FVector(80/MeshScale,0,-38/MeshScale);
         AnimationCore::SolveTwoBoneIK(Hip,Knee,Ankle,Pole,Target,false,1.,1.);
         Ankle.SetRotation(Rest[Foot].GetRotation());
         const float Blend=1-ProneBlend;
         Pose[Thigh].Blend(Pose[Thigh],Hip,Blend);
         Pose[Calf].Blend(Pose[Calf],Knee,Blend);
         Pose[Foot].Blend(Pose[Foot],Ankle,Blend);
-        if (PhaseAdvance>0 && Phase<FMath::Frac(PreviousPhase+Offset) && MotionBlend>.4f && ProneBlend<.15f)
+        if (bTouchdown && MotionBlend>.4f && ProneBlend<.15f)
             LeaveSnowFootprint(AnimatedVisual->GetComponentTransform().TransformPosition(Pose[Foot].GetLocation()));
     }
     for (int32 I=0;I<Bind.Num();++I)

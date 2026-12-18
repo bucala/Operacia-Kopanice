@@ -7,7 +7,6 @@ import bpy
 import json
 import sys
 from pathlib import Path
-from mathutils import Vector
 
 source, output = map(Path, sys.argv[sys.argv.index('--') + 1:])
 output.mkdir(parents=True, exist_ok=True)
@@ -30,6 +29,22 @@ for name in ('Partisan', 'Officer'):
     for v in obj.data.vertices:
         v.co.z -= minimum
         v.co *= 1.8 / height
+    # The scanned FBX origins are outside the anatomical centre. Align the
+    # waist and straighten the asymmetric boot stance into the shared bind pose.
+    partisan = name == 'Partisan'
+    for v in obj.data.vertices:
+        point = v.co
+        point.x -= .18 if partisan else .29
+        point.y -= .23 if partisan else .01
+        lower = 1.0 - min(1., max(0., (point.z - .12) / .64))
+        lower = lower * lower * (3 - 2 * lower)
+        if partisan:
+            point.x += lower * (.10 if point.y > 0 else .025)
+            point.y *= 1 - .30 * lower
+        else:
+            side = max(-1., min(1., point.y / .11))
+            point.x += lower * (.055 - .09 * side)
+            point.y -= .025 * lower
     bones = [('root', None, (0,0,0), (0,0,.1)),
              ('pelvis', 'root', (0,0,.91), (0,0,1.1)),
              ('chest', 'pelvis', (0,0,1.1), (0,0,1.48)),
@@ -53,29 +68,44 @@ for name in ('Partisan', 'Officer'):
             bone.parent = arm_data.edit_bones[parent]
     bpy.ops.object.mode_set(mode='OBJECT')
     groups = {b[0]: obj.vertex_groups.new(name=b[0]) for b in bones}
-    segments = {b[0]: (Vector(b[2]), Vector(b[3])) for b in bones}
-    def distance(p, segment):
-        a,b = segment
-        t = max(0,min(1,(p-a).dot(b-a)/(b-a).length_squared))
-        return (p-a-t*(b-a)).length
+    def smooth(lo, hi, value):
+        t = min(1., max(0., (value - lo) / (hi - lo)))
+        return t*t*(3-2*t)
+
     for vertex in obj.data.vertices:
-        p=vertex.co
-        side='l' if p.y >= 0 else 'r'
-        if p.z > 1.5:
-            candidates=['head','chest']
-        elif abs(p.y) > .225 and p.z > .76:
-            candidates=[f'arm_{side}',f'forearm_{side}','chest']
-        elif p.z < .85:
-            # Softly share the coat centre between legs instead of tearing a seam.
-            candidates=[f'thigh_{side}',f'calf_{side}',f'foot_{side}']
-            if name=='Officer' and p.z > .24 and abs(p.y)<.08:
-                candidates=['thigh_l','thigh_r','pelvis']
-        else:
-            candidates=['pelvis','chest']
-        weights=[(b,1/max(.025,distance(p,segments[b]))**4) for b in candidates]
-        total=sum(w for _,w in weights)
-        for b,w in weights:
-            groups[b].add([vertex.index],w/total,'REPLACE')
+        x, y, z = vertex.co
+        weights = {}
+        def add(bone, amount):
+            if amount > .0001:
+                weights[bone] = amount
+
+        side = 'l' if y >= 0 else 'r'
+        # Keep the hands and their equipment together below the sleeve cuff.
+        outer = smooth(.18, .252, abs(y))
+        arm = outer * (1-smooth(1.33, 1.49, z)) * smooth(.40, .60, z)
+        elbow = smooth(1.04, 1.20, z)
+        add('arm_'+side, arm*elbow)
+        add('forearm_'+side, arm*(1-elbow))
+        torso = smooth(.69, .94, z)
+        chest = smooth(.94, 1.18, z)
+        head = smooth(1.43, 1.56, z)
+        add('head', (1-arm)*head)
+        add('chest', (1-arm)*chest*(1-head))
+        add('pelvis', (1-arm)*torso*(1-chest))
+        # Blend the centre of the greatcoat across both thighs. Each boot
+        # follows only its own ankle, including the toe and heel.
+        seam = .025 if partisan else .025+.145*smooth(.10,.30,z)
+        left = smooth(-seam, seam, y)
+        knee = smooth(.37, .59, z)
+        ankle = 1-smooth(.075,.19,z)
+        for suffix, influence in (('l',left),('r',1-left)):
+            leg = influence*(1-arm)*(1-torso)
+            add('thigh_'+suffix, leg*knee)
+            add('calf_'+suffix, leg*(1-knee)*(1-ankle))
+            add('foot_'+suffix, leg*ankle)
+        total = sum(weights.values())
+        for bone, weight in weights.items():
+            groups[bone].add([vertex.index], weight/total, 'REPLACE')
     modifier=obj.modifiers.new('Humanoid skin','ARMATURE')
     modifier.object=rig
     obj.parent=rig

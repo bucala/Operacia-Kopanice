@@ -114,6 +114,15 @@ Táto úprava sa týka iba hlavnej Unreal verzie; webové ovládanie zostáva ne
 
 V hlavnej verzii sa krok oboch členov tímu aj hliadok prispôsobuje rýchlosti. Na snehu ostávajú dočasné odtlačky topánok, ktoré po 15 sekundách začnú miznúť.
 
+Na porovnanie animácií spusti v Unreal Editore projekt cez príkazový riadok s parametrami
+`/Engine/Maps/Entry -game -OKRTSmoke -OKGaitReview -RenderOffscreen -Unattended`.
+Skúška vytvorí v `Saved/Screenshots/WindowsEditor` 210 snímok `Stride0000.png` až
+`Stride0209.png` pri simulovaných 30 snímkach za sekundu. Ďalšie spustenie ich prepíše.
+V logu sú pri značke `OK_GAIT` číslo snímky, postava (0 partizán, 1 dôstojník, 2 hliadka),
+strana (0 ľavá, 1 pravá), fáza kroku a súradnice členka v centimetroch.
+Skúška používa predpísanú trasu s pozastavenou AI. Pohyb podľa príkazov overuje
+`Start-Demo.ps1 -RealtimeSmokeTest`.
+
 Modernizácia hlavnej verzie pridáva tímový **Command Mode**: Z otvorí samostatný
 návrh jednej akcie pre každú postavu, Enter spustí presun a akcie sa uvoľnia až po
 pripravení všetkých zapojených členov. Neplatný plán nenahradí existujúce rozkazy.

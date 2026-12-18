@@ -68,6 +68,13 @@ private:
     bool bOrderStarted=false;
     float NoiseClock=0;
     float VisualHeight=180;
+    struct FFootContact
+    {
+        FVector Position=FVector::ZeroVector;
+        FVector ReleaseOffset=FVector::ZeroVector;
+        bool bPlanted=false;
+    };
+    FFootContact FootContacts[2];
     float GaitPhase=0;
     FVector StepDirection=FVector::ZeroVector;
     float SmoothedSpeed=0;

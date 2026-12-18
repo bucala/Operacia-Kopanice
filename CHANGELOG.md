@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Character movement and skinning
+
+- Centre the two supplied meshes on the shared skeleton and adjust boot, coat and sleeve weights.
+- Hold planted ankles through steering and blend back to the swing path at toe-off.
+- Add a repeatable seven-second gait capture with per-ankle positions for the party and a guard.
+
 ### Winter palette, grounded cabins and boot prints · 2026-12-13
 
 - Add cool daylight in shadows and wind-shaped snow detail across the campaign.

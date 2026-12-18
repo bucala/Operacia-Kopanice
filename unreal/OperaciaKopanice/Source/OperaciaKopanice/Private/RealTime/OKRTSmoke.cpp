@@ -34,6 +34,55 @@ void AOKRTGameMode::SmokeTick()
 {
     const double Now=FPlatformTime::Seconds();
     if (SmokeStage<0) return;
+    if (FParse::Param(FCommandLine::Get(),TEXT("OKGaitReview")))
+    {
+        if (Now-SmokeStarted>120)
+        {
+            Require(false,TEXT("gait review timeout"));
+            return;
+        }
+        if (bInitialPausePending || Now-StageStarted<2) return;
+        auto* PC=GetWorld()->GetFirstPlayerController();
+        if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
+        constexpr float Dt=1.f/30;
+        const int32 Frame=SmokeStage++;
+        if (Frame>=210)
+        {
+            FPlatformMisc::RequestExit(false);
+            SmokeStage=-1;
+            return;
+        }
+        // Repeat the same prescribed trajectory on all three rigs while world AI is paused.
+        const float Yaw=FMath::Clamp((Frame-45)*6.f,0.f,90.f)+FMath::Clamp((Frame-104)*9.f,0.f,180.f);
+        const float Speed=Frame<6 || Frame>=190 ? 0.f : Frame<75 ? 190.f : Frame<106 ? 360.f : Frame<135 ? 190.f : 90.f;
+        const FRotator Facing(0,Yaw,0);
+        const FVector Velocity=Facing.Vector()*Speed;
+        if (!Frame) PausePosition=FVector(-280,850,84);
+        PausePosition+=Velocity*Dt;
+        CameraTarget=PausePosition;
+        CameraDistance=680;
+        CameraYaw=80;
+        CameraTilt=25;
+        UpdateCamera();
+        int32 Index=0;
+        for (auto* Unit : {Party[0].Get(),Party[1].Get(),Enemies[0].Get()})
+        {
+            Unit->SetActorLocationAndRotation(PausePosition+FVector((Index-1)*180,0,0),Facing);
+            Unit->Stance=Frame>=135 && Frame<195 ? EOKStance::Crouch : Speed>200 ? EOKStance::Run : EOKStance::Walk;
+            Unit->GetCharacterMovement()->Velocity=Velocity;
+            Unit->UpdateAnimation(Dt);
+            Unit->AnimatedVisual->RefreshBoneTransforms();
+            for (int32 Side=0;Side<2;++Side)
+            {
+                const FVector Foot=Unit->AnimatedVisual->GetBoneLocationByName(Side ? TEXT("foot_r") : TEXT("foot_l"),EBoneSpaces::WorldSpace);
+                UE_LOG(LogTemp,Display,TEXT("OK_GAIT %d %d %d %.5f %.3f %.3f %.3f"),Frame,Index,Side,
+                    FMath::Frac(Unit->GaitPhase+.5f*Side),Foot.X,Foot.Y,Foot.Z);
+            }
+            ++Index;
+        }
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Stride%04d.png"),Frame),false,false);
+        return;
+    }
     static double LastDiagnostic=0;
     static bool bObservedPatrolMove=false;
     if (Now-LastDiagnostic>5)
