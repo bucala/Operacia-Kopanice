@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Snow and riverbanks
+
+- Shade wind-shaped drifts and fine crust across all three missions, fading small details with distance.
+- Vary the shoreline away from the bridge and align the stationary ice with the bank profile.
+- Keep water ripples continuous across adjacent noise cells and darken packed snow between stones.
+
 ### Winter village props
 
 - Rebuild Winterwood at centimetre scale with extra detail on the house and a tighter Nanite fallback.

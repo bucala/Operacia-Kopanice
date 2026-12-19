@@ -118,6 +118,10 @@ Pri obnove dlažby spusti v UE Python skript `Content/Python/rebuild_paving.py`,
 potom v adresári projektu `blender -b --factory-startup --python Tools/build_paving.py -- Saved/TerrainReview`.
 Rovnaký UE skript s prepínačom `-OKImportPaving` načíta výsledné modely.
 Materiály snehu, rieky a kameňa obnoví `Content/Python/refine_surface_transitions.py`.
+Ak chýba materiál lesa, spusti `Content/Python/prepare_campaign_material.py`, ktorý
+ho vytvorí a spustí aj obnovu povrchov. Lesné misie používajú rovnakú štruktúru
+snehu bez koryta rieky. Pri viadukte sa brehy menia iba vizuálne, priechodnosť
+mosta a šírku nepriechodného pásu naďalej určujú kolízie.
 
 Druhý variant drevenice obnovíš zo zdrojového modelu Winterwood. V adresári projektu spusti
 `blender -b --factory-startup --disable-autoexec "Meshy_AI_Winterwood_Cabin_0915154730_texture.blend" --python Tools/build_winterwood.py -- Saved/TerrainReview`.
