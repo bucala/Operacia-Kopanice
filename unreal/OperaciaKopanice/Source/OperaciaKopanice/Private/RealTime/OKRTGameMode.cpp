@@ -126,7 +126,7 @@ void AOKRTGameMode::StartPlay()
             TEXT("startup pause and menu cannot freeze navigation construction"));
     }
     for (AOKRTUnit* Unit:Enemies) Unit->Vision->bConeVisible=bCones;
-    Message=TEXT("Infiltracia zacala.");
+    Message=TEXT("Infiltrácia začala.");
 }
 void AOKRTGameMode::LoadPreferences()
 {
@@ -373,10 +373,10 @@ bool AOKRTGameMode::Command(FOKRTOrder Order,bool Append)
     const bool WorldTarget=Order.Kind==EOKOrder::Move || Order.Kind==EOKOrder::Distract || Order.Target.IsValid() ||
         (Order.Kind==EOKOrder::Interact && Order.bApproachInteraction);
     CommandFeedback={Target,Order.Kind,Accepted,Requested,FPlatformTime::Seconds(),WorldTarget};
-    if (Requested==0) Message=TEXT("Vyber dostupnu postavu.");
-    else if (Accepted==Requested) Message=Requested>1 ? FString::Printf(TEXT("Rozkaz prijaty: %d/%d."),Accepted,Requested) :
-        AcceptedName+TEXT(": rozkaz prijaty.");
-    else Message=Accepted>0 ? FString::Printf(TEXT("Prijate %d/%d. %s"),Accepted,Requested,*Failure) : Failure;
+    if (Requested==0) Message=TEXT("Vyber dostupnú postavu.");
+    else if (Accepted==Requested) Message=Requested>1 ? FString::Printf(TEXT("Rozkaz prijatý: %d/%d."),Accepted,Requested) :
+        AcceptedName+TEXT(": rozkaz prijatý.");
+    else Message=Accepted>0 ? FString::Printf(TEXT("Prijaté %d/%d. %s"),Accepted,Requested,*Failure) : Failure;
     return Accepted>0;
 }
 void AOKRTGameMode::TogglePause()
@@ -385,7 +385,7 @@ void AOKRTGameMode::TogglePause()
     if (bCommandMode) { ExecutePlan(); return; }
     bTacticalPause=!bTacticalPause;
     UGameplayStatics::SetGamePaused(GetWorld(),bTacticalPause);
-    Message=bTacticalPause ? TEXT("Takticka pauza") : TEXT("Prikazy vykonavane.");
+    Message=bTacticalPause ? TEXT("Taktická pauza") : TEXT("Príkazy vykonávané.");
 }
 void AOKRTGameMode::ToggleMenu()
 {
@@ -496,32 +496,32 @@ void AOKRTGameMode::Interact(AOKRTUnit* Unit,EOKInteraction Kind)
     const auto State=WorldState();
     if (OKMissions::CanExecute(Mission(),State,EOKInteraction::CollectDocuments) &&
         (Kind==EOKInteraction::Nearby || Kind==EOKInteraction::CollectDocuments) && FVector::Dist2D(Unit->Feet(),TNTLocation)<140)
-    { bObjectiveComplete=true; if (TNTMarker) TNTMarker->SetActorHiddenInGame(true); Message=TEXT("Dokumenty ziskane. Presunte cely tim k vychodu."); return; }
+    { bObjectiveComplete=true; if (TNTMarker) TNTMarker->SetActorHiddenInGame(true); Message=TEXT("Dokumenty získané. Presuňte celý tím k východu."); return; }
     if (OKMissions::CanExecute(Mission(),State,EOKInteraction::SabotageCommandPost) &&
         (Kind==EOKInteraction::Nearby || Kind==EOKInteraction::SabotageCommandPost) && FVector::Dist2D(Unit->Feet(),DetonatorLocation)<140)
     {
         bObjectiveComplete=true;
         Noise(Unit,DetonatorLocation,1,1600,TEXT("Explosion"));
-        Message=TEXT("Velitelstvo vyradene. Ustupte spolu!"); return;
+        Message=TEXT("Veliteľstvo vyradené. Ustupte spolu!"); return;
     }
     if ((Kind==EOKInteraction::Nearby || Kind==EOKInteraction::HideBody) &&
         Unit->CarriedBody.IsValid() && FVector::Dist2D(Unit->Feet(),HideLocation)<170)
-    { Unit->DropBody(true); Message=TEXT("Telo ukryte."); return; }
+    { Unit->DropBody(true); Message=TEXT("Telo ukryté."); return; }
     if ((Kind==EOKInteraction::Nearby || Kind==EOKInteraction::CollectTNT) &&
         OKMissions::CanExecute(Mission(),State,EOKInteraction::CollectTNT) && FVector::Dist2D(Unit->Feet(),TNTLocation)<140)
-    { bHasTNT=true; if (TNTMarker) TNTMarker->SetActorHiddenInGame(true); Message=TEXT("TNT ziskane."); return; }
+    { bHasTNT=true; if (TNTMarker) TNTMarker->SetActorHiddenInGame(true); Message=TEXT("TNT získané."); return; }
     if ((Kind==EOKInteraction::Nearby || Kind==EOKInteraction::DetonateBridge) &&
         Mission().Goal==EOKMissionGoal::Bridge && bHasTNT && !bBridgeDestroyed && FVector::Dist2D(Unit->Feet(),DetonatorLocation)<140)
     {
         if (!OKMissions::CanExecute(Mission(),State,EOKInteraction::DetonateBridge))
-        { Message=TEXT("Najprv presunte cely tim na vychodny breh."); return; }
+        { Message=TEXT("Najprv presuňte celý tím na východný breh."); return; }
         BreakBridge();
         // Only a live collapse emits dust. Restoring the wreck uses BreakBridge directly.
         GetWorld()->SpawnActor<AOKCollapseDust>(Bridge->GetActorLocation()+FVector(0,0,110),FRotator::ZeroRotator);
         Noise(Unit,FVector(1080,720,0),1,1600,TEXT("Explosion"));
-        Message=TEXT("Most zniceny. Ustupte spolu."); return;
+        Message=TEXT("Most zničený. Ustupte spolu."); return;
     }
-    Message=TEXT("Nie je tu dostupna interakcia.");
+    Message=TEXT("Nie je tu dostupná interakcia.");
 }
 bool AOKRTGameMode::IsCover(FVector Location,float BodyHeight) const
 {
@@ -613,7 +613,7 @@ void AOKRTGameMode::Tick(float Delta)
         if (bFrontEnd) OpenMenuPage(EOKMenuPage::Pause);
         if (PendingLoad)
         {
-            if (!ApplySnapshot(PendingLoad)) Message=TEXT("Obnovenie ulozenej misie zlyhalo.");
+            if (!ApplySnapshot(PendingLoad)) Message=TEXT("Obnovenie uloženej misie zlyhalo.");
             PendingLoad=nullptr;
         }
     }

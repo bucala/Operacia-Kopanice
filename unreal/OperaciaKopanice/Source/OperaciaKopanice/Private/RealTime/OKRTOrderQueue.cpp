@@ -12,30 +12,30 @@ namespace
         {
         case EOKOrder::Move: return {Order.bRunToDestination ? TEXT("move_right") : TEXT("footprints"),
             Order.bRunToDestination ? TEXT("Beh") : TEXT("Presun")};
-        case EOKOrder::Takedown: return {TEXT("swords"),TEXT("Tichy utok")};
-        case EOKOrder::Knockout: return {TEXT("hand_fist"),TEXT("Omracenie")};
+        case EOKOrder::Takedown: return {TEXT("swords"),TEXT("Tichý útok")};
+        case EOKOrder::Knockout: return {TEXT("hand_fist"),TEXT("Omráčenie")};
         case EOKOrder::Bind: return {TEXT("link"),TEXT("Zviazanie")};
-        case EOKOrder::Distract: return {TEXT("circle_dot"),TEXT("Odlakanie")};
-        case EOKOrder::Whistle: return {TEXT("volume_2"),TEXT("Piskanie")};
-        case EOKOrder::Heal: return {TEXT("heart_pulse"),TEXT("Osetrenie")};
-        case EOKOrder::Carry: return {TEXT("backpack"),Order.Target.IsExplicitlyNull() ? TEXT("Polozit telo") : TEXT("Preniest telo")};
+        case EOKOrder::Distract: return {TEXT("circle_dot"),TEXT("Odlákanie")};
+        case EOKOrder::Whistle: return {TEXT("volume_2"),TEXT("Pískanie")};
+        case EOKOrder::Heal: return {TEXT("heart_pulse"),TEXT("Ošetrenie")};
+        case EOKOrder::Carry: return {TEXT("backpack"),Order.Target.IsExplicitlyNull() ? TEXT("Položiť telo") : TEXT("Preniesť telo")};
         case EOKOrder::Stance:
             switch (Order.Stance)
             {
-            case EOKStance::Walk: return {TEXT("footprints"),TEXT("Chodza")};
+            case EOKStance::Walk: return {TEXT("footprints"),TEXT("Chôdza")};
             case EOKStance::Run: return {TEXT("move_right"),TEXT("Beh")};
-            case EOKStance::Crouch: return {TEXT("chevron_down"),TEXT("Prikrcenie")};
+            case EOKStance::Crouch: return {TEXT("chevron_down"),TEXT("Prikrčenie")};
             case EOKStance::Prone: return {TEXT("minus"),TEXT("Plazenie")};
             }
             break;
         case EOKOrder::Interact:
             switch (Order.Interaction)
             {
-            case EOKInteraction::CollectTNT: return {TEXT("hand"),TEXT("Ziskat TNT")};
-            case EOKInteraction::DetonateBridge: return {TEXT("hand"),TEXT("Odpalit most")};
-            case EOKInteraction::HideBody: return {TEXT("hand"),TEXT("Ukryt telo")};
-            case EOKInteraction::CollectDocuments: return {TEXT("hand"),TEXT("Ziskat dokumenty")};
-            case EOKInteraction::SabotageCommandPost: return {TEXT("hand"),TEXT("Sabotaz velitelstva")};
+            case EOKInteraction::CollectTNT: return {TEXT("hand"),TEXT("Získať TNT")};
+            case EOKInteraction::DetonateBridge: return {TEXT("hand"),TEXT("Odpáliť most")};
+            case EOKInteraction::HideBody: return {TEXT("hand"),TEXT("Ukryť telo")};
+            case EOKInteraction::CollectDocuments: return {TEXT("hand"),TEXT("Získať dokumenty")};
+            case EOKInteraction::SabotageCommandPost: return {TEXT("hand"),TEXT("Sabotáž veliteľstva")};
             default: return {TEXT("hand"),TEXT("Interakcia")};
             }
         }
@@ -89,7 +89,7 @@ void AOKRTHUD::DrawOrderQueue(AOKRTGameMode* G,FVector2D Position,float Width)
         const auto Display=Describe(Order);
         FString Tip=FString::Printf(TEXT("%d. %s"),Index+1,*Display.Name);
         if (Order.Target.IsValid()) Tip+=TEXT(" / ")+Order.Target->DisplayName;
-        if (Index==0 && Unit->HasStartedOrder()) Tip+=G->bTacticalPause ? TEXT(" / pozastavene") : TEXT(" / vykonava sa");
+        if (Index==0 && Unit->HasStartedOrder()) Tip+=G->bTacticalPause ? TEXT(" / pozastavené") : TEXT(" / vykonáva sa");
         Button(Display.Icon,X+(Slot+1)*42,Y,38,Tip,[G,Weak=TWeakObjectPtr<AOKRTUnit>(Unit),Index]()
         {
             FOKRTOrder Current;
@@ -103,7 +103,7 @@ void AOKRTHUD::DrawOrderQueue(AOKRTGameMode* G,FVector2D Position,float Width)
     Buttons.Last().Id=TEXT("QueueNext");
     const bool CanUndo=Unit->CanUndoLastOrder();
     Button(TEXT("undo_2"),X+7*42,Y,38,CanUndo ? TEXT("Zrušiť posledný čakajúci rozkaz (Backspace)") :
-        G->bTacticalPause ? TEXT("Prebiehajuci rozkaz: zastavit cez X") : TEXT("Uprava planu vyzaduje takticku pauzu"),
+        G->bTacticalPause ? TEXT("Prebiehajúci rozkaz: zastaviť cez X") : TEXT("Úprava plánu vyžaduje taktickú pauzu"),
         [PC=CastChecked<AOKRTPlayerController>(PlayerOwner)](){ PC->UndoLastOrder(); },false,CanUndo);
     Buttons.Last().Id=TEXT("UndoOrder");
 }

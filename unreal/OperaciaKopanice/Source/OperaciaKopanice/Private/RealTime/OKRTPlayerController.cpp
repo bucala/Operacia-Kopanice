@@ -105,11 +105,11 @@ bool AOKRTPlayerController::ClickAt(FVector2D Position,EPointerIntent Intent,boo
         {
             Order.Interaction=G->FindInteractionAt(Hit.ImpactPoint,Order.Location);
             Order.bApproachInteraction=Order.Interaction!=EOKInteraction::Nearby;
-            if (!Order.bApproachInteraction) { G->Message=TEXT("Vyber interaktivny objekt."); return false; }
+            if (!Order.bApproachInteraction) { G->Message=TEXT("Vyber interaktívny objekt."); return false; }
         }
         if (Order.Kind==EOKOrder::Distract || Order.bApproachInteraction || Unit)
         { if (G->Command(Order,bAppend)) { bArmed=false; return true; } }
-        else G->Message=TEXT("Vyber ciel schopnosti.");
+        else G->Message=TEXT("Vyber cieľ schopnosti.");
         return false;
     }
     if (Unit)
@@ -121,7 +121,7 @@ bool AOKRTPlayerController::ClickAt(FVector2D Position,EPointerIntent Intent,boo
             return true;
         }
         if (!Unit->bEnemy || bRun) return false;
-        if (Unit->IsOperational()) { G->Message=TEXT("Najprv vyber schopnost ticheho utoku alebo omracenia."); return false; }
+        if (Unit->IsOperational()) { G->Message=TEXT("Najprv vyber tichý útok alebo omráčenie."); return false; }
         FOKRTOrder Order; Order.Kind=Unit->bUnconscious && !Unit->bBound ? EOKOrder::Bind : EOKOrder::Carry;
         Order.Target=Unit; Order.Location=Unit->Feet();
         return G->Command(Order,bAppend);
@@ -368,7 +368,7 @@ void AOKRTPlayerController::UndoLastOrder()
     auto* Unit=G->Party[G->ActiveMember].Get();
     if (!Unit->IsSelected() || !Unit->UndoLastOrder()) return;
     CancelPointer(); bArmed=false;
-    G->Message=Unit->DisplayName+TEXT(": posledny cakajuci rozkaz zruseny.");
+    G->Message=Unit->DisplayName+TEXT(": posledný čakajúci rozkaz zrušený.");
 }
 void AOKRTPlayerController::PlayerTick(float Delta)
 {

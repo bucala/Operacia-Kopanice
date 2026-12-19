@@ -40,6 +40,8 @@ private:
     void DrawMenu(AOKRTGameMode* Game,float Width,float Height);
     void MenuAction(FName Id,FName IconName,const FString& Text,FVector2D Position,FVector2D Size,TFunction<void()> Action,bool Active=false);
     int32 OptionsTab=0;
+    FString LastToastMessage;
+    double ToastTime=0;
     bool bInventoryOpen=false;
     bool bObjectiveVisible=true;
     void Plate(float X,float Y,float Width,float Height,bool Active=false,bool Hex=false);

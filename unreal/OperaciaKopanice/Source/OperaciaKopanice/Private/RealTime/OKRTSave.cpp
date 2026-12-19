@@ -134,16 +134,16 @@ bool AOKRTGameMode::ValidateSnapshot(const UOKRTSaveGame* S) const
 }
 bool AOKRTGameMode::QuickSave()
 {
-    if (bInitialPausePending || bFrontEnd || bWon || bLost) { Message=TEXT("Teraz nie je mozne ulozit misiu."); return false; }
+    if (bInitialPausePending || bFrontEnd || bWon || bLost) { Message=TEXT("Teraz nie je možné uložiť misiu."); return false; }
     auto* Snapshot=CaptureSnapshot();
     if (!ValidateSnapshot(Snapshot) || !UGameplayStatics::SaveGameToSlot(Snapshot,SaveSlot(),0))
-    { Message=TEXT("Ulozenie zlyhalo."); return false; }
-    Message=TEXT("Misia ulozena."); return true;
+    { Message=TEXT("Uloženie zlyhalo."); return false; }
+    Message=TEXT("Misia uložená."); return true;
 }
 bool AOKRTGameMode::QuickLoad()
 {
     auto* S=Cast<UOKRTSaveGame>(UGameplayStatics::LoadGameFromSlot(SaveSlot(),0));
-    if (bInitialPausePending || !ValidateSnapshot(S)) { Message=TEXT("Ulozena hra nie je dostupna alebo je nekompatibilna."); return false; }
+    if (bInitialPausePending || !ValidateSnapshot(S)) { Message=TEXT("Uložená hra nie je dostupná alebo je nekompatibilná."); return false; }
     // Reassemble the level first: an intact saved bridge cannot be rebuilt from a wreck.
     UGameplayStatics::SetGamePaused(GetWorld(),false);
     UGameplayStatics::OpenLevel(GetWorld(),TEXT("/Engine/Maps/Entry"),true,FString::Printf(TEXT("Mission=%d?Deploy?QuickLoad"),S->MissionId));
@@ -211,7 +211,7 @@ bool AOKRTGameMode::ApplySnapshot(const UOKRTSaveGame* S)
     NoisePulses.Reset(); PreviewSpline->ClearSplinePoints(); CommandFeedback={};
     if (auto* PC=Cast<AOKRTPlayerController>(GetWorld()->GetFirstPlayerController())) { PC->CancelPointer(); PC->bArmed=false; }
     bTacticalPause=S->bPaused; UGameplayStatics::SetGamePaused(GetWorld(),bTacticalPause);
-    Message=TEXT("Misia obnovena."); return true;
+    Message=TEXT("Misia obnovená."); return true;
 }
 void AOKRTGameMode::BreakBridge()
 {

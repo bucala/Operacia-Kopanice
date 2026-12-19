@@ -10,7 +10,7 @@ TArray<AOKRTHUD::FPartyMarker> AOKRTHUD::BuildPartyMarkers() const
     if (!PlayerOwner || !G || !G->bPartyMarkers || G->bMenu || G->bWon || G->bLost) return Result;
     int32 W=0,H=0; PlayerOwner->GetViewportSize(W,H);
     if (W<=0 || H<=0 || !RenderSize.Equals(FVector2D(W,H),.1)) return Result;
-    const float Size=W<800 ? 44.f : 32.f;
+    const float Size=W<580 ? 34.f : W<800 ? 44.f : 32.f;
     TArray<FBox2D> Reserved;
     auto Reserve=[&](FVector Bottom,FVector Top,float Padding)
     {
@@ -53,7 +53,9 @@ TArray<AOKRTHUD::FPartyMarker> AOKRTHUD::BuildPartyMarkers() const
         // Recompute from the current view for both drawing and picking. Offset
         // neighbouring markers instead of allowing one to steal the other's hit.
         const FVector2D Offsets[]={{0,0},{Size+8,0},{-Size-8,0},{0,-Size-8},{0,Size+16},
-            {Size+8,-Size-8},{-Size-8,-Size-8},{Size+8,Size+16},{-Size-8,Size+16},{2*(Size+8),0}};
+            {Size+8,-Size-8},{-Size-8,-Size-8},{Size+8,Size+16},{-Size-8,Size+16},{2*(Size+8),0},
+            {2*(Size+8),-Size-8},{-2*(Size+8),-Size-8},{2*(Size+8),Size+16},{-2*(Size+8),Size+16},
+            {Size+8,-2*(Size+8)},{0,-2*(Size+8)},{-Size-8,-2*(Size+8)}};
         for (const FVector2D Offset:Offsets)
         {
             const FVector2D Min=Anchor+FVector2D(-Size/2,-Size-8)+Offset;

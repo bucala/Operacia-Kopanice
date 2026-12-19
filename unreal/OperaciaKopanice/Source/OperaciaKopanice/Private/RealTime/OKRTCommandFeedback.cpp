@@ -25,13 +25,26 @@ bool AOKRTHUD::FindCommandFeedback(FVector2D& P) const
     if (!G || G->CommandFeedbackOpacity()<=0 || !PlayerOwner) return false;
     const auto& Feedback=G->CommandFeedback;
     if (!PlayerOwner->ProjectWorldLocationToScreen(Feedback.Location+FVector(0,0,18),P)) return false;
-    const FBox2D Bounds(P-FVector2D(28,28),P+FVector2D(42,28));
-    if (Bounds.Min.X<0 || Bounds.Min.Y<0 || Bounds.Max.X>RenderSize.X || Bounds.Max.Y>RenderSize.Y) return false;
-    auto Intersects=[&](const FBox2D& B)
-    { return Bounds.Min.X<B.Max.X && Bounds.Max.X>B.Min.X && Bounds.Min.Y<B.Max.Y && Bounds.Max.Y>B.Min.Y; };
-    for (const auto& Panel:Panels) if (Intersects(Panel)) return false;
-    for (const auto& Control:Buttons) if (Intersects(Control.Bounds)) return false;
-    return true;
+    if (!FBox2D(FVector2D::ZeroVector,RenderSize).IsInsideOrOn(P)) return false;
+    const FVector2D Anchor=P;
+    const bool Compact=RenderSize.X<580;
+    const FVector2D Offsets[]={{0,0},{0,-34},{34,-22},{-34,-22},{0,34},{38,24},{-38,24}};
+    for (const FVector2D Offset:Offsets)
+    {
+        if (!Compact && !Offset.IsNearlyZero()) break;
+        const FVector2D Candidate=Anchor+Offset;
+        const double Margin=Compact ? 22. : 28.;
+        const FBox2D Bounds(Candidate-FVector2D(Margin,Margin),
+            Candidate+FVector2D(Feedback.Requested>1 ? 42. : Margin,Margin));
+        if (Bounds.Min.X<0 || Bounds.Min.Y<0 || Bounds.Max.X>RenderSize.X || Bounds.Max.Y>RenderSize.Y) continue;
+        auto Intersects=[&](const FBox2D& B)
+        { return Bounds.Min.X<B.Max.X && Bounds.Max.X>B.Min.X && Bounds.Min.Y<B.Max.Y && Bounds.Max.Y>B.Min.Y; };
+        if (Panels.ContainsByPredicate(Intersects) ||
+            Buttons.ContainsByPredicate([&](const FButton& Control){ return Intersects(Control.Bounds); })) continue;
+        P=Candidate;
+        return true;
+    }
+    return false;
 }
 void AOKRTHUD::DrawCommandFeedback()
 {
@@ -42,7 +55,11 @@ void AOKRTHUD::DrawCommandFeedback()
     const float Opacity=G->CommandFeedbackOpacity();
     const FLinearColor Color=Feedback.Accepted==0 ? FLinearColor(.95f,.24f,.2f,Opacity) :
         Feedback.Accepted<Feedback.Requested ? FLinearColor(.98f,.73f,.24f,Opacity) : FLinearColor(.4f,.91f,.62f,Opacity);
-    const float Radius=18+6*(1-Opacity);
+    FVector2D Anchor;
+    if (PlayerOwner->ProjectWorldLocationToScreen(Feedback.Location+FVector(0,0,18),Anchor) &&
+        !Anchor.Equals(P,.1) && !OverUI(Anchor))
+        DrawLine(P.X,P.Y,Anchor.X,Anchor.Y,Color,1);
+    const float Radius=RenderSize.X<580 ? 15+5*(1-Opacity) : 18+6*(1-Opacity);
     for (int32 I=0;I<32;++I)
     {
         const float A=2*PI*I/32,B=2*PI*(I+1)/32;

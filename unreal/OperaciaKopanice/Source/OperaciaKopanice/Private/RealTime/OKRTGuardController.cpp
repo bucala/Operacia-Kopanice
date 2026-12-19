@@ -205,7 +205,7 @@ void AOKRTGuardController::Tick(float Delta)
             FHitResult Hit; FCollisionQueryParams Params(SCENE_QUERY_STAT(OKRescue),false,Unit); Params.AddIgnoredActor(Body);
             const bool Blocked=FMath::Abs(Unit->Feet().Z-Body->Feet().Z)>75 ||
                 GetWorld()->LineTraceSingleByChannel(Hit,Unit->GetActorLocation(),Body->GetActorLocation(),ECC_Visibility,Params);
-            if (!Blocked && Body->WakeUp()) Game->Message=TEXT("Hliadka oslobodila omraceneho spolubojovnika.");
+            if (!Blocked && Body->WakeUp()) Game->Message=TEXT("Hliadka oslobodila omráčeného spolubojovníka.");
             RescueTarget.Reset(); Wait=0;
         }
     }

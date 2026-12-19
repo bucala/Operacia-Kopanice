@@ -12,11 +12,11 @@ void AOKRTGameMode::ToggleCommandMode()
 {
     if (bInitialPausePending || bMenu || bWon || bLost) return;
     if (bCommandMode) { CancelPlan(); return; }
-    if (ActiveSyncBatch) { Message=TEXT("Tim este vykonava synchronizovany plan."); return; }
+    if (ActiveSyncBatch) { Message=TEXT("Tím ešte vykonáva synchronizovaný plán."); return; }
     bPlanPriorPause=bTacticalPause; bCommandMode=true; bTacticalPause=true;
     Drafts.SetNum(Party.Num()); DraftValid.Init(false,Party.Num());
     UGameplayStatics::SetGamePaused(GetWorld(),true);
-    Message=TEXT("Synchronizovany plan pripraveny.");
+    Message=TEXT("Synchronizovaný plán pripravený.");
 }
 void AOKRTGameMode::CancelPlan()
 {
@@ -25,7 +25,7 @@ void AOKRTGameMode::CancelPlan()
     bTacticalPause=bPlanPriorPause;
     UGameplayStatics::SetGamePaused(GetWorld(),bTacticalPause || bMenu);
     PreviewSpline->ClearSplinePoints();
-    Message=TEXT("Plan zruseny. Povodne rozkazy zachovane.");
+    Message=TEXT("Plán zrušený. Pôvodné rozkazy zachované.");
 }
 bool AOKRTGameMode::GetDraft(int32 Index,FOKRTOrder& Order) const
 {
@@ -37,13 +37,13 @@ bool AOKRTGameMode::StagePlan(AOKRTUnit* Unit,const FOKRTOrder& Order)
     const int32 Index=Party.IndexOfByKey(Unit);
     if (!bCommandMode || !Drafts.IsValidIndex(Index) || !Unit->IsAlive()) return false;
     if (Order.Kind==EOKOrder::Stance)
-    { Message=TEXT("Postoj nastav pred otvorenim synchronizovaneho planu."); return false; }
+    { Message=TEXT("Postoj nastav pred otvorením synchronizovaného plánu."); return false; }
     FString Reason; TArray<FVector> Points;
     if (!Unit->ValidateOrder(Order,false,false,Reason) || !Unit->GetOrderPath(Order,false,Points,Reason))
     { Message=Reason; return false; }
     if (Order.Kind==EOKOrder::Interact && (!Order.bApproachInteraction ||
         (Order.Interaction!=EOKInteraction::HideBody && !OKMissions::CanExecute(Mission(),WorldState(),Order.Interaction))))
-    { Message=TEXT("Ciel este nie je odomknuty."); return false; }
+    { Message=TEXT("Cieľ ešte nie je odomknutý."); return false; }
     Drafts[Index]=Order; Drafts[Index].SyncBatch=0; DraftValid[Index]=true;
     return true;
 }
@@ -61,14 +61,14 @@ bool AOKRTGameMode::ExecutePlan()
         {
             if (DraftValid[J] && Drafts[I].Target.IsValid() && Drafts[I].Target==Drafts[J].Target &&
                 (Drafts[I].Kind==EOKOrder::Takedown || Drafts[I].Kind==EOKOrder::Knockout || Drafts[I].Kind==EOKOrder::Bind || Drafts[I].Kind==EOKOrder::Carry || Drafts[I].Kind==EOKOrder::Heal))
-            { Message=TEXT("Dve akcie nemozu pouzit rovnaky ciel."); return false; }
+            { Message=TEXT("Dve akcie nemôžu použiť rovnaký cieľ."); return false; }
             if (DraftValid[J] && Drafts[I].Kind==EOKOrder::Interact && Drafts[J].Kind==EOKOrder::Interact &&
                 Drafts[I].Interaction==Drafts[J].Interaction && Drafts[I].Interaction!=EOKInteraction::HideBody)
-            { Message=TEXT("Ciel misie moze aktivovat iba jeden clen planu."); return false; }
+            { Message=TEXT("Cieľ misie môže aktivovať iba jeden člen plánu."); return false; }
         }
         ++Count;
     }
-    if (!Count) { Message=TEXT("Plan nema ziadne akcie."); return false; }
+    if (!Count) { Message=TEXT("Plán nemá žiadne akcie."); return false; }
     ActiveSyncBatch=NextSyncBatch++; bSyncReleased=false; SyncParticipants=DraftValid;
     for (int32 I=0;I<Party.Num();++I) if (DraftValid[I])
     {
@@ -78,7 +78,7 @@ bool AOKRTGameMode::ExecutePlan()
     }
     bCommandMode=false; Drafts.Reset(); DraftValid.Reset();
     bTacticalPause=false; UGameplayStatics::SetGamePaused(GetWorld(),false);
-    Message=TEXT("Tim sa presuva na synchronizovane akcie."); return true;
+    Message=TEXT("Tím sa presúva na synchronizované akcie."); return true;
 }
 bool AOKRTGameMode::SyncReleased(int32 Batch) const
 { return Batch==0 || (Batch==ActiveSyncBatch && bSyncReleased); }
@@ -94,7 +94,7 @@ void AOKRTGameMode::CancelSync(int32 Batch)
         Unit->Orders.RemoveAll([Batch](const auto& O){ return O.SyncBatch==Batch; });
         Unit->ReadyBatch=0; Unit->bOrderStarted=false;
     }
-    Message=TEXT("Synchronizovana akcia zrusena. Ciel alebo cesta sa zmenili.");
+    Message=TEXT("Synchronizovaná akcia zrušená. Cieľ alebo cesta sa zmenili.");
 }
 void AOKRTGameMode::UpdateSynchronization()
 {
@@ -109,7 +109,7 @@ void AOKRTGameMode::UpdateSynchronization()
         Pending|=HasOrder;
         Ready&=Unit->IsSyncReady(ActiveSyncBatch);
     }
-    if (!bSyncReleased && Ready) { bSyncReleased=true; Message=TEXT("Synchronizovane akcie vykonavane."); }
+    if (!bSyncReleased && Ready) { bSyncReleased=true; Message=TEXT("Synchronizované akcie vykonávané."); }
     if (!Pending) { ActiveSyncBatch=0; SyncParticipants.Reset(); bSyncReleased=false; }
 }
 bool AOKRTUnit::AwaitSynchronization(const FOKRTOrder& Order)

@@ -57,13 +57,13 @@ bool AOKRTGameMode::Distract(AOKRTUnit* Unit,FVector Destination)
     TArray<FVector> Points;
     if (!Unit || !Unit->IsOperational() || Unit->bEnemy || Unit->CarriedBody.IsValid() || Unit->Distractions<=0 ||
         Stones.Num()>=16 || !StoneTrajectory(Unit,Unit->Feet(),Destination,Points))
-    { Message=TEXT("Hod nema volnu drahu, podklad alebo je mimo dosahu."); return false; }
+    { Message=TEXT("Hod nemá voľnú dráhu, podklad alebo je mimo dosahu."); return false; }
     FOKRTStoneFlight Stone; Stone.Origin=Points[0]; Stone.Destination=Points.Last();
     Stone.PartyMember=Party.IndexOfByKey(Unit);
     if (Stone.PartyMember==INDEX_NONE) return false;
     Stone.Duration=FMath::Clamp(float(FVector::Dist2D(Stone.Origin,Stone.Destination))/900.f,.45f,1.15f);
     CreateStoneVisual(Stone); Stones.Add(Stone);
-    Message=TEXT("Kamen leti."); return true;
+    Message=TEXT("Kameň letí."); return true;
 }
 
 void AOKRTGameMode::UpdateStones(float Delta)
@@ -88,7 +88,7 @@ void AOKRTGameMode::UpdateStones(float Delta)
         {
             Noise(Party[Stone.PartyMember],Location,1,1500,TEXT("Distraction"));
             if (Stone.Visual) Stone.Visual->Destroy();
-            Stones.RemoveAt(I); Message=TEXT("Dopad kamena.");
+            Stones.RemoveAt(I); Message=TEXT("Dopad kameňa.");
         }
         else if (Stone.Visual)
         {
@@ -102,7 +102,7 @@ bool AOKRTGameMode::Whistle(AOKRTUnit* Unit)
 {
     if (!Unit || Unit->bEnemy || !Unit->IsOperational() || Unit->Specialist!=EOKSpecialist::Partisan || Unit->CarriedBody.IsValid()) return false;
     Noise(Unit,Unit->Feet(),1,700,TEXT("Whistle"));
-    Message=TEXT("Partizan zapiskal."); return true;
+    Message=TEXT("Partizán zapískal."); return true;
 }
 
 bool AOKRTGameMode::NoiseAudible(const AOKRTUnit* Listener,const AOKRTUnit* Source,FVector Location,float Range) const

@@ -170,11 +170,14 @@ void AOKRTHUD::DrawHUD()
     }
     const float ObjectiveX=FMath::Max(210.f,(W-456)/2);
     const float ObjectiveWidth=FMath::Min(456.f,W-ObjectiveX-16);
+    const TCHAR* SimulationState=G->bCommandMode ? TEXT("Tímový plán") :
+        G->bTacticalPause ? TEXT("Taktická pauza") : TEXT("Reálny čas");
     if (bObjectiveVisible)
     {
         Plate(ObjectiveX,16,ObjectiveWidth,65,true,true);
         Label(G->Mission().Name,ObjectiveX+16,23,.82f,FLinearColor(.92f,.74f,.39f));
-        Wrap(G->Objective(),ObjectiveX+16,42,ObjectiveWidth-35,Compact ? .81f : 1.f);
+        Wrap(G->Objective(),ObjectiveX+16,38,ObjectiveWidth-35,Compact ? .79f : .91f);
+        Label(SimulationState,ObjectiveX+16,64,.72f,FLinearColor(.94f,.78f,.48f));
         Panels.Add(FBox2D({ObjectiveX,16},{ObjectiveX+ObjectiveWidth,81}));
     }
     for (AOKRTUnit* Enemy:G->Enemies)
@@ -275,7 +278,7 @@ void AOKRTHUD::DrawHUD()
     }
     DrawDrafts(G);
     DrawTacticalMap(G,W,H);
-    const float Slot=Compact ? 44 : 52;
+    const float Slot=W<580 ? 36 : Compact ? 44 : 52;
     const float Gap=5;
     const float Y=H-16-Slot;
     const float X=(W-(5*Slot+4*Gap))/2;
@@ -332,14 +335,14 @@ void AOKRTHUD::DrawHUD()
         Button(TEXT("backpack"),PX+96,PY+97,35,TEXT("Preniesť alebo položiť telo (B)"),[PC,this](){ bInventoryOpen=false; PC->Arm(EOKOrder::Carry); });
         Button(TEXT("swords"),PX+139,PY+97,35,TEXT("Tichý útok (T)"),[PC,this](){ bInventoryOpen=false; PC->Arm(EOKOrder::Takedown); },false,bFreeHands);
     }
-    const float ActiveW=Compact ? 104 : 204;
+    const float ActiveW=W<580 ? 89 : Compact ? 104 : 204;
     Plate(16,Y-3,ActiveW,Slot+3,true);
     if (auto* Portrait=Texture(bPartisan ? TEXT("Partisan") : TEXT("Officer")))
         DrawTexture(Portrait,22,Y+3,Slot-7,Slot-9,bPartisan ? .395f : .385f,bPartisan ? .077f : .032f,
             bPartisan ? .23f : .245f,bPartisan ? .265f : .25f,FLinearColor::White,BLEND_Translucent);
     const float StatsX=16+Slot, HealthWidth=ActiveW-Slot-8;
     Label(Compact ? TEXT("HP") : Unit->DisplayName,StatsX,Y+6,.86f);
-    Label(FString::Printf(TEXT("%s%.0f"),Compact ? TEXT("") : TEXT("HP  "),Unit->Health),StatsX,Y+21,.78f);
+    Label(FString::Printf(TEXT("%s%.0f"),Compact ? TEXT("") : TEXT("HP  "),Unit->Health),StatsX,Y+(Slot<40 ? 15 : 21),.78f);
     DrawRect(FLinearColor(.23f,.16f,.08f),StatsX,Y+Slot-9,HealthWidth,4);
     DrawRect(Unit->Health>35 ? FLinearColor(.91f,.67f,.25f) : FLinearColor(.89f,.33f,.25f),
         StatsX,Y+Slot-9,HealthWidth*Unit->Health/100,4);
@@ -373,7 +376,14 @@ void AOKRTHUD::DrawHUD()
     case EOKOrder::Interact: Prompt=TEXT("Vyber objekt"); break;
     default: break;
     }
-    const FString Toast=PC->bArmed && !Rejected ? FString(Prompt) : G->Message;
+    // Keep pause and planning state in the objective header. Show play feedback briefly.
+    if (LastToastMessage!=G->Message)
+    {
+        LastToastMessage=G->Message;
+        ToastTime=GetWorld()->GetRealTimeSeconds();
+    }
+    const bool Recent=GetWorld()->GetRealTimeSeconds()-ToastTime<4.0;
+    const FString Toast=PC->bArmed && !Rejected ? FString(Prompt) : Recent || Rejected ? G->Message : FString();
     if (!bInventoryOpen && (!Toast.IsEmpty() || PC->bArmed))
     {
         const float TW=FMath::Min(340.f, W*.61f), TX=(W-TW)/2, TY=QueueY-45;

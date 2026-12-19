@@ -180,33 +180,33 @@ float AOKRTUnit::VisibilityFactor() const
 }
 bool AOKRTUnit::ValidateOrder(const FOKRTOrder& Order,bool bExecuting,bool bKeepQueue,FString& Reason) const
 {
-    if (!IsOperational() || bEnemy) { Reason=TEXT("Postava nemoze prijat prikaz."); return false; }
-    if (Order.Location.ContainsNaN()) { Reason=TEXT("Neplatna poloha ciela."); return false; }
+    if (!IsOperational() || bEnemy) { Reason=TEXT("Postava nemôže prijať príkaz."); return false; }
+    if (Order.Location.ContainsNaN()) { Reason=TEXT("Neplatná poloha cieľa."); return false; }
     if (CarriedBody.IsValid() && ((Order.Kind==EOKOrder::Stance && Order.Stance==EOKStance::Run) ||
         (Order.Kind==EOKOrder::Move && Order.bRunToDestination)))
     {
         const bool bQueuedDrop=!bExecuting && bKeepQueue && Orders.ContainsByPredicate([](const FOKRTOrder& Pending)
         { return Pending.Kind==EOKOrder::Carry && Pending.Target.IsExplicitlyNull(); });
-        if (!bQueuedDrop) { Reason=TEXT("S telom nie je mozne bezat. Najprv ho poloz."); return false; }
+        if (!bQueuedDrop) { Reason=TEXT("S telom nie je možné bežať. Najprv ho polož."); return false; }
     }
     if (Order.Kind==EOKOrder::Heal)
     {
         const auto* Target=Order.Target.Get();
         if (Specialist!=EOKSpecialist::Officer || Medkits<=0 || !Target || Target->bEnemy || !Target->IsAlive() || Target->Health>=100 || CarriedBody.IsValid())
-        { Reason=TEXT("Osetrenie vyzaduje dostojnika, lekarnicku a zraneneho spojenca."); return false; }
+        { Reason=TEXT("Ošetrenie vyžaduje dôstojníka, lekárničku a zraneného spojenca."); return false; }
         return true;
     }
     if ((Order.Kind==EOKOrder::Distract || Order.Kind==EOKOrder::Whistle) && CarriedBody.IsValid())
-    { Reason=TEXT("Najprv poloz telo."); return false; }
+    { Reason=TEXT("Najprv polož telo."); return false; }
     if (Order.Kind==EOKOrder::Whistle && Specialist!=EOKSpecialist::Partisan)
-    { Reason=TEXT("Piskanie je schopnost partizana."); return false; }
+    { Reason=TEXT("Pískanie je schopnosť partizána."); return false; }
     if (Order.Kind==EOKOrder::Distract && Distractions<=0)
-    { Reason=TEXT("Ziadne predmety na odlakanie."); return false; }
+    { Reason=TEXT("Žiadne predmety na odlákanie."); return false; }
     if (Order.Kind==EOKOrder::Distract && (!bKeepQueue || bExecuting))
     {
         const auto* Game=GetWorld()->GetAuthGameMode<AOKRTGameMode>(); TArray<FVector> Points;
         if (!Game || !Game->StoneTrajectory(this,Feet(),Order.Location,Points))
-        { Reason=TEXT("Miesto odlakania je za prekazkou alebo mimo dosahu."); return false; }
+        { Reason=TEXT("Miesto odlákania je za prekážkou alebo mimo dosahu."); return false; }
     }
     if (Order.Kind!=EOKOrder::Takedown && Order.Kind!=EOKOrder::Knockout && Order.Kind!=EOKOrder::Bind && Order.Kind!=EOKOrder::Carry) return true;
     if (Order.Kind==EOKOrder::Carry && Order.Target.IsExplicitlyNull())
@@ -218,18 +218,18 @@ bool AOKRTUnit::ValidateOrder(const FOKRTOrder& Order,bool bExecuting,bool bKeep
     }
     const auto* Target=Order.Target.Get();
     if (!Target || !Target->bEnemy || Target==this || Target->bHiddenBody || Target->Carrier.IsValid())
-    { Reason=TEXT("Vyber dostupnu nepriatelsku hliadku."); return false; }
+    { Reason=TEXT("Vyber dostupnú nepriateľskú hliadku."); return false; }
     if (Order.Kind==EOKOrder::Takedown || Order.Kind==EOKOrder::Knockout)
     {
-        if (!Target->IsOperational()) { Reason=TEXT("Hliadka je uz neutralizovana."); return false; }
-        if (CarriedBody.IsValid()) { Reason=TEXT("Najprv poloz telo."); return false; }
+        if (!Target->IsOperational()) { Reason=TEXT("Hliadka je už neutralizovaná."); return false; }
+        if (CarriedBody.IsValid()) { Reason=TEXT("Najprv polož telo."); return false; }
     }
     else if (Order.Kind==EOKOrder::Bind)
     {
         const bool bQueuedKnockout=!bExecuting && bKeepQueue && Orders.ContainsByPredicate([Target](const FOKRTOrder& Pending)
         { return Pending.Kind==EOKOrder::Knockout && Pending.Target.Get()==Target; });
         if (!Target->IsAlive() || Target->bBound || (!Target->bUnconscious && !bQueuedKnockout) || CarriedBody.IsValid())
-        { Reason=TEXT("Zviazanie vyzaduje omracenu nezviazanu hliadku a volne ruky."); return false; }
+        { Reason=TEXT("Zviazanie vyžaduje omráčenú nezviazanú hliadku a voľné ruky."); return false; }
     }
     else
     {
@@ -238,8 +238,8 @@ bool AOKRTUnit::ValidateOrder(const FOKRTOrder& Order,bool bExecuting,bool bKeep
         const bool bQueuedBinding=!bExecuting && bKeepQueue && Orders.ContainsByPredicate([Target](const FOKRTOrder& Pending)
         { return Pending.Kind==EOKOrder::Bind && Pending.Target.Get()==Target; });
         if (Target->IsAlive() && !(Target->bUnconscious && Target->bBound) && !bQueuedTakedown && !bQueuedBinding)
-        { Reason=TEXT("Prenasat sa da iba mrtva alebo zviazana hliadka."); return false; }
-        if (CarriedBody.IsValid()) { Reason=TEXT("Postava uz nesie telo."); return false; }
+        { Reason=TEXT("Prenášať sa dá iba mŕtva alebo zviazaná hliadka."); return false; }
+        if (CarriedBody.IsValid()) { Reason=TEXT("Postava už nesie telo."); return false; }
     }
     return true;
 }
@@ -253,7 +253,7 @@ bool AOKRTUnit::Submit(const FOKRTOrder& Order,bool bAppend)
     if (Order.Kind==EOKOrder::Stance && (!Game || !Game->bTacticalPause))
     { SetStance(Order.Stance); return true; }
     if (bKeepQueue && Orders.Num()>=32)
-    { if (Game) Game->Message=TEXT("Front prikazov je plny."); return false; }
+    { if (Game) Game->Message=TEXT("Front príkazov je plný."); return false; }
     if (!bKeepQueue)
     {
         CancelOrders();
@@ -275,12 +275,12 @@ bool AOKRTUnit::GetOrderPath(const FOKRTOrder& Order,bool bFromQueue,TArray<FVec
         if (bFromQueue) { TArray<FVector> Locations; GetQueuedLocations(Locations); if (!Locations.IsEmpty()) From=Locations.Last(); }
         const auto* Game=GetWorld()->GetAuthGameMode<AOKRTGameMode>();
         if (Game && Game->StoneTrajectory(this,From,Order.Location,Points)) return true;
-        Reason=TEXT("Hod nema volnu drahu, podklad alebo je mimo dosahu."); return false;
+        Reason=TEXT("Hod nemá voľnú dráhu, podklad alebo je mimo dosahu."); return false;
     }
     const bool bTargetOrder=Order.Kind==EOKOrder::Takedown || Order.Kind==EOKOrder::Knockout || Order.Kind==EOKOrder::Bind || Order.Kind==EOKOrder::Heal || (Order.Kind==EOKOrder::Carry && Order.Target.IsValid());
     if (Order.Kind!=EOKOrder::Move && !(Order.Kind==EOKOrder::Interact && Order.bApproachInteraction) && !bTargetOrder) return true;
     if (Order.Location.ContainsNaN() || (bTargetOrder && !Order.Target.IsValid()))
-    { Reason=TEXT("Neplatny ciel."); return false; }
+    { Reason=TEXT("Neplatný cieľ."); return false; }
     const FVector Destination=bTargetOrder ? Order.Target->Feet() : Order.Location;
     FVector From=Feet();
     if (bFromQueue)
@@ -290,7 +290,7 @@ bool AOKRTUnit::GetOrderPath(const FOKRTOrder& Order,bool bFromQueue,TArray<FVec
     }
     const float Tolerance=bTargetOrder ? 100.f : Order.Kind==EOKOrder::Interact ? 75.f : 30.f;
     auto Reject=[&Reason]()
-    { Reason=TEXT("Ciel nema pristupnu cestu. Povodne prikazy zostali zachovane."); return false; };
+    { Reason=TEXT("Cieľ nemá prístupnú cestu. Pôvodné príkazy zostali zachované."); return false; };
     // Identical endpoints can produce an empty UE path. They still need a real
     // navigable point, including a pickup planned immediately after a takedown.
     if (From.Equals(Destination,1.f))
@@ -379,7 +379,7 @@ void AOKRTUnit::UpdateOrders()
         // Recheck once when a queued approach begins; topology may have changed
         // during tactical pause. Active paths remain owned by UE path following.
         if (!CanNavigateOrder(Order,false,Reason))
-        { Game->Message=TEXT("Cesta k cielu uz nie je dostupna."); FinishOrder(); return; }
+        { Game->Message=TEXT("Cesta k cieľu už nie je dostupná."); FinishOrder(); return; }
         if (Order.Kind==EOKOrder::Move)
         {
             if (Order.bRunToDestination) SetStance(EOKStance::Run);
@@ -388,42 +388,42 @@ void AOKRTUnit::UpdateOrders()
             AI->MoveToLocation(Destination,Acceptance,false,true,true,false,nullptr,false);
         bOrderStarted=true;
         if (Result==EPathFollowingRequestResult::Failed)
-        { Game->Message=TEXT("Ciel nema pristupnu cestu."); FinishOrder(); return; }
+        { Game->Message=TEXT("Cieľ nemá prístupnú cestu."); FinishOrder(); return; }
     }
     if (AI->GetMoveStatus()!=EPathFollowingStatus::Idle) return;
     if (FVector::Dist2D(Feet(),Destination)>Acceptance+45)
-    { Game->Message=TEXT("Prikaz nedosiahol ciel."); FinishOrder(); return; }
+    { Game->Message=TEXT("Príkaz nedosiahol cieľ."); FinishOrder(); return; }
     if (bTargetOrder)
     {
         FHitResult Hit; FCollisionQueryParams Params(SCENE_QUERY_STAT(OKRTReach),false,this); Params.AddIgnoredActor(Target);
         if (FMath::Abs(Feet().Z-Target->Feet().Z)>75 ||
             GetWorld()->LineTraceSingleByChannel(Hit,GetActorLocation(),Target->GetActorLocation(),ECC_Visibility,Params))
-        { Game->Message=TEXT("Prekazka blokuje pristup k cielu."); FinishOrder(); return; }
+        { Game->Message=TEXT("Prekážka blokuje prístup k cieľu."); FinishOrder(); return; }
     }
     if ((Order.Kind==EOKOrder::Takedown || Order.Kind==EOKOrder::Knockout) && Target)
     {
         if (Cooldown>0) return;
         const float Behind=FVector::DotProduct(Target->GetActorForwardVector(),(Feet()-Target->Feet()).GetSafeNormal2D());
-        if (Order.SyncBatch && Behind>=.1f) { Game->Message=TEXT("Tichy utok vyzaduje pristup zozadu."); FinishOrder(); return; }
+        if (Order.SyncBatch && Behind>=.1f) { Game->Message=TEXT("Tichý útok vyžaduje prístup zozadu."); FinishOrder(); return; }
         if (AwaitSynchronization(Order)) return;
         if (Behind<.1f)
         {
-            if (Order.Kind==EOKOrder::Knockout) { Target->KnockOut(); Game->Message=TEXT("Hliadka omracena. Nezviazana sa zotavi."); }
-            else { Target->TakeHit(100); Game->Message=TEXT("Hliadka neutralizovana."); }
+            if (Order.Kind==EOKOrder::Knockout) { Target->KnockOut(); Game->Message=TEXT("Hliadka omráčená. Nezviazaná sa zotaví."); }
+            else { Target->TakeHit(100); Game->Message=TEXT("Hliadka neutralizovaná."); }
             Cooldown=3; ReachTime=.42f; bThrowGesture=false;
         }
-        else Game->Message=TEXT("Tichy utok vyzaduje pristup zozadu.");
+        else Game->Message=TEXT("Tichý útok vyžaduje prístup zozadu.");
     }
     else if (Order.Kind==EOKOrder::Bind)
     {
         if (AwaitSynchronization(Order)) return;
-        Target->BindBody(); Game->Message=TEXT("Hliadka zviazana. Mozes ju odniest do ukrytu.");
+        Target->BindBody(); Game->Message=TEXT("Hliadka zviazaná. Môžeš ju odniesť do úkrytu.");
     }
     else if (Order.Kind==EOKOrder::Heal)
     {
         if (Cooldown>0 || AwaitSynchronization(Order)) return;
         Target->Health=FMath::Min(100.f,Target->Health+60); --Medkits; Cooldown=5;
-        Game->Message=TEXT("Spojenec osetreny.");
+        Game->Message=TEXT("Spojenec ošetrený.");
     }
     else if (AwaitSynchronization(Order)) return;
     if (Order.Kind==EOKOrder::Carry && Target && Target->IsBody())

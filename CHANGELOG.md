@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Compact HUD and Slovak feedback
+
+- Keep simulation state visible and dismiss routine notifications after four seconds.
+- Scale the action strip for smaller windows and restore Slovak diacritics in order, stealth, and save feedback.
+
 ### Operations and tactical HUD redesign
 
 - Add mission thumbnails, an objectives card and visible campaign completion to the operations screen.

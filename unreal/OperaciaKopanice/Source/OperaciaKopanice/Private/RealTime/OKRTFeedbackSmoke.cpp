@@ -42,7 +42,7 @@ void AOKRTGameMode::SmokeFeedbackTests()
         TEXT("accepted world command records its target and active specialist"));
     const int32 Count=Unit->QueueSize();
     Require(!Command(Water) && CommandFeedback.Accepted==0 && CommandFeedback.Requested==1 && Unit->QueueSize()==Count &&
-        Message.Contains(TEXT("pristupnu")),TEXT("rejected world command explains failure and retains the existing plan"));
+        Message.Contains(TEXT("prístupnú")),TEXT("rejected world command explains failure and retains the existing plan"));
     bPathPreview=false;
     Require(!PreviewOrder(Move) && Command(Move) && CommandFeedbackOpacity()>0,
         TEXT("command acknowledgement remains available when route previews are disabled"));
@@ -110,6 +110,6 @@ bool AOKRTGameMode::SmokeFeedbackHUDTests()
     }
     Require(UI->FindCommandFeedback(P) && UI->ValidateLayout(),TEXT("accepted acknowledgement has valid responsive screen bounds"));
     Require(Party[0]->UndoLastOrder() && Party[0]->QueueSize()==2,TEXT("feedback fixture restores the original pending mission plan"));
-    CommandFeedback={}; Message=TEXT("Takticka pauza"); SelectAll();
+    CommandFeedback={}; Message=TEXT("Taktická pauza"); SelectAll();
     FeedbackHUDSmokeStage=-1; return false;
 }
