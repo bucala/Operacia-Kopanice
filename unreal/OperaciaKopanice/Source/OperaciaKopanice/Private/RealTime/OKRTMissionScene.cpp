@@ -77,12 +77,18 @@ void AOKRTGameMode::BuildAdditionalMission()
     const TArray<FVector> Huts=MissionId==1 ? TArray<FVector>(Huts2,UE_ARRAY_COUNT(Huts2)) : TArray<FVector>(Huts3,UE_ARRAY_COUNT(Huts3));
     for (int32 I=0;I<Huts.Num();++I)
         MissionProp(I%2 ? Cabin : CabinAlt,Huts[I],FVector2D(720,720),(I%4)*90,true,TEXT("MissionCabin"));
+    TArray<FBox> Parking;
+    auto ReserveVehicle=[&Parking](AStaticMeshActor* Vehicle)
+    {
+        if (Vehicle) Parking.Add(Vehicle->GetStaticMeshComponent()->Bounds.GetBox().ExpandBy(140.));
+        return Vehicle;
+    };
     if (MissionId==1)
     {
-        MissionProp(Car,FVector(4600,3900,0),FVector2D(540,360),90,true,TEXT("MissionVehicle"));
-        MissionProp(Van,FVector(5600,3600,0),FVector2D(900,360),0,true,TEXT("MissionVehicle"));
+        ReserveVehicle(MissionProp(Car,FVector(4600,3900,0),FVector2D(540,360),90,true,TEXT("MissionVehicle")));
+        ReserveVehicle(MissionProp(Van,FVector(5600,3600,0),FVector2D(900,360),0,true,TEXT("MissionVehicle")));
     }
-    else MissionTargetActor=MissionProp(Van,FVector(4800,2600,0),FVector2D(900,360),90,true,TEXT("MissionCommandPost"));
+    else MissionTargetActor=ReserveVehicle(MissionProp(Van,FVector(4800,2600,0),FVector2D(900,360),90,true,TEXT("MissionCommandPost")));
     // These imported courtyard/path meshes remain visual; proxies own all navigation.
     // These maps have a level snow plane at -8 cm. Compress the imported
     // hillside relief about its lowest point, preserving the road's XY fit.
@@ -146,6 +152,7 @@ void AOKRTGameMode::BuildAdditionalMission()
                 FCollisionShape::MakeCapsule(Clearance,100))) continue;
             const float Scale=Height/Box.GetSize().Z*(Authored ? 1.35f : Random.FRandRange(.8f,1.2f));
             const FRotator Rotation(0,Random.FRandRange(0,360),0);
+            if (!Authored && Parking.ContainsByPredicate([P](const FBox& Area){return Area.IsInsideXY(P);})) continue;
             const FVector Pivot(Box.GetCenter().X,Box.GetCenter().Y,Box.Min.Z);
             Instances->AddInstance(FTransform(Rotation,P-Rotation.RotateVector(Pivot*Scale),FVector(Scale)),true);
             UShapeComponent* Collision=nullptr;

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Winter village props
+
+- Rebuild Winterwood at centimetre scale with extra detail on the house and a tighter Nanite fallback.
+- Build the supply chest from bevelled boards with iron straps, fasteners and latches.
+- Fit the two-box stack to bridge cover and align the village stores with the snow.
+- Correct the command van scale and keep procedural foliage clear of vehicles.
+- Space small props around all four cabin walls while reserving entrance approaches.
+
 ### Winter roads and river
 
 - Sample the snow mesh to fit rounded cobbles and subdivided planks to the first mission.

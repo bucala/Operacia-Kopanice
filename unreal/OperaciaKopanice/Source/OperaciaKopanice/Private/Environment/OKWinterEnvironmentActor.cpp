@@ -48,14 +48,14 @@ bool AOKWinterEnvironmentActor::BuildEnvironment()
         const float Scale=OKLayout::UniformScale(OKLayout::EObject::Cabin,330.f,330.f);
         auto* Alternate=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/Supplied/CabinAlt/SM_OK_CabinAlt.SM_OK_CabinAlt"));
         int32 Index=0;
-        for (const FVector P : {FVector(230,-660,-47),FVector(1740,-660,-47),
-            FVector(-680,360,-47),FVector(2540,320,-47)})
+        for (const FVector P : {FVector(230,-660,11),FVector(1740,-660,11),
+            FVector(-680,360,-10),FVector(2540,320,14)})
         {
             const bool bAlternate=Alternate && (Index==1 || Index==2);
             auto* Asset=bAlternate ? Alternate : Cabin;
             const FVector Bounds=Asset->GetBoundingBox().GetSize();
             const float BuildingScale=bAlternate ? OKLayout::UniformScale(OKLayout::EObject::Cabin,Bounds.X,Bounds.Y) : Scale;
-            const double GroundZ=(P.Y<0 ? 11. : -10.)-(bAlternate ? Bounds.Z*BuildingScale*.19 : 0.);
+            const double GroundZ=P.Z-(bAlternate ? Bounds.Z*BuildingScale*.19 : 0.);
             const FVector Pivot(P.X,P.Y,GroundZ-Asset->GetBoundingBox().Min.Z*BuildingScale);
             auto* Building=Place(Asset,Pivot,FRotator(0,Index==2 ? 90 : Index==3 ? 180 : 0,0),BuildingScale);
             Building->Tags.Add(TEXT("Cabin4x4"));
@@ -70,6 +70,7 @@ bool AOKWinterEnvironmentActor::BuildEnvironment()
         {-960,270,20},{-990,1250,22},{2740,180,26},{2920,1130,30}};
     auto ClearOfBuildings=[](FVector P)
     {
+        if (FMath::Abs(P.X-2640)<610 && FMath::Abs(P.Y-1510)<360) return false;
         for (const FVector B : {FVector(230,-660,0),FVector(1740,-660,0),
             FVector(-680,360,0),FVector(2540,320,0)})
             if (FMath::Abs(P.X-B.X)<500 && FMath::Abs(P.Y-B.Y)<500) return false;
@@ -84,22 +85,29 @@ bool AOKWinterEnvironmentActor::BuildEnvironment()
     {
         const float X=I<12 ? -1400.f-(I%3)*105.f : 3020.f+(I%3)*105.f;
         const float Y=-850.f+(I%12)*235.f+FMath::Sin(I*2.4f)*90.f;
-        BuildWinterTree(FVector(X,Y,24),220+I,530.f+(I%5)*37.f);
+        if (ClearOfBuildings(FVector(X,Y,24))) BuildWinterTree(FVector(X,Y,24),220+I,530.f+(I%5)*37.f);
     }
     if (auto* Van=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/Supplied/CommandVan/SM_OK_CommandVan.SM_OK_CommandVan")))
     {
         const FVector Size=Van->GetBoundingBox().GetSize();
-        auto* Vehicle=Place(Van,FVector(2550,1350,8),FRotator(0,0,0),
-            OKLayout::UniformScale(OKLayout::EObject::Truck,Size.X,Size.Y));
+        auto* Vehicle=Place(Van,FVector(2640,1510,12),FRotator(0,90,0),
+            OKLayout::UniformScale(OKLayout::EObject::Truck,Size.Y,Size.X));
         Vehicle->Tags.Add(TEXT("SuppliedCommandVan"));
     }
     if (auto* Crate=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/WinterGround/SM_OK_SupplyCrate.SM_OK_SupplyCrate")))
     {
-        const FVector Supplies[]={{-250,70,16},{-250,135,16},{490,-200,16},{550,-200,16},
-            {2180,640,16},{2180,710,16},{2130,710,57},{2320,1180,16},{2390,1195,16},
-            {-400,1000,16},{-420,1080,16},{550,-1000,36}};
+        // Snow elevations sampled from WinterGround. Stack from the actual lid height.
+        const FVector Supplies[]={{-250,70,-2},{-250,135,-6},{490,-200,1},{565,-200,2},
+            {2180,640,7},{2180,710,10},{2320,1180,12},{2390,1195,12},
+            {-400,1000,16},{-420,1080,13},{550,-1000,5}};
+        const FBox Box=Crate->GetBoundingBox();
         for (int32 I=0;I<UE_ARRAY_COUNT(Supplies);++I)
-            Place(Crate,Supplies[I],FRotator(0,(I%3)*12,0),1)->Tags.Add(TEXT("ReferenceSupplies"));
+        {
+            const FVector Pivot=Supplies[I]-FVector(0,0,Box.Min.Z+1);
+            Place(Crate,Pivot,FRotator(0,(I%3)*8,0),1)->Tags.Add(TEXT("ReferenceSupplies"));
+            if (I==5)
+                Place(Crate,Pivot+FVector(0,0,Box.GetSize().Z),FRotator(0,13,0),1)->Tags.Add(TEXT("ReferenceSupplies"));
+        }
     }
     if (auto* Shrub=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/Supplied/Forest/SM_OK_SnowShrub.SM_OK_SnowShrub")))
     {
@@ -109,8 +117,8 @@ bool AOKWinterEnvironmentActor::BuildEnvironment()
     }
     if (auto* Rock=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/Supplied/Forest/SM_OK_ForestRock.SM_OK_ForestRock")))
     {
-        const FVector Rocks[]={{-320,230,-4},{-430,1180,0},{2100,80,4},{2120,1430,2},
-            {890,-320,0},{1250,1740,0},{-960,570,12}};
+        const FVector Rocks[]={{-320,230,-4},{-430,1180,0},{2100,80,4},{2040,1300,2},
+            {890,-320,0},{1220,1890,-5},{-960,570,12}};
         for (int32 I=0; I<UE_ARRAY_COUNT(Rocks); ++I)
             Place(Rock,Rocks[I],FRotator(0,I*73,0),.65f+(I%3)*.2f);
         // Keep small shore rocks inside the blocked river column and clear all crossings.

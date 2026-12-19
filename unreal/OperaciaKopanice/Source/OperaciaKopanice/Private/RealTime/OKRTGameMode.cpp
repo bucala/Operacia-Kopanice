@@ -238,7 +238,7 @@ void AOKRTGameMode::BuildScene()
     if (Car)
     {
         const auto Size=Car->GetBoundingBox().GetSize();
-        Place(TEXT("/Game/Kopanice/Supplied/Car/SM_OK_Car.SM_OK_Car"),FVector(1620,1710,0),
+        Place(TEXT("/Game/Kopanice/Supplied/Car/SM_OK_Car.SM_OK_Car"),FVector(1620,1710,-4),
             OKLayout::UniformScale(OKLayout::EObject::Car,Size.X,Size.Y));
     }
     if (auto* Water=Place(TEXT("/Game/Kopanice/WinterGround/SM_OK_RiverSurface.SM_OK_RiverSurface"),FVector::ZeroVector))
@@ -251,7 +251,18 @@ void AOKRTGameMode::BuildScene()
     Collider(FVector(1542.5,720,-18),FVector(347.5,810,10),TEXT("WalkableEast"));
     Collider(FVector(450,270,235),FVector(340,340,250),TEXT("CabinCollision"));
     Collider(FVector(600,1440,55),FVector(50,65,63),TEXT("StealthCover"));
-    Place(TEXT("/Game/Kopanice/WinterGround/SM_OK_SupplyCrate.SM_OK_SupplyCrate"),FVector(600,1440,16),1.7f);
+    // Two boxes fill the existing cover proxy from the boards to its top at 118 cm.
+    const TCHAR* SupplyPath=TEXT("/Game/Kopanice/WinterGround/SM_OK_SupplyCrate.SM_OK_SupplyCrate");
+    if (const auto* Supply=LoadObject<UStaticMesh>(nullptr,SupplyPath))
+    {
+        const FBox Box=Supply->GetBoundingBox();
+        double BaseZ=-5.;
+        for (float Scale : {1.65f,1.05f})
+        {
+            Place(SupplyPath,FVector(600,1440,BaseZ-Box.Min.Z*Scale),Scale);
+            BaseZ+=Box.GetSize().Z*Scale;
+        }
+    }
     // The supplied deck has a surface pivot. Its abutment overlaps rest on the
     // existing banks; the unchanged river-gap proxy owns crossing and sabotage.
     BridgeFloor=Collider(FVector(1080,720,-18),FVector(140,110,10),TEXT("WalkableBridge"));

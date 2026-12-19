@@ -8,11 +8,23 @@
 
 void AOKRTGameMode::DressScene()
 {
-    TArray<FBox> Cabins;
+    TArray<FBox> Cabins, Occupied;
     for (TActorIterator<AStaticMeshActor> It(GetWorld());It;++It)
     {
         const UStaticMesh* Mesh=It->GetStaticMeshComponent()->GetStaticMesh();
-        if (Mesh && Mesh->GetName().Contains(TEXT("Cabin"))) Cabins.Add(It->GetStaticMeshComponent()->Bounds.GetBox());
+        if (!Mesh) continue;
+        const FBox Bounds=It->GetStaticMeshComponent()->Bounds.GetBox();
+        if (Mesh->GetName().Contains(TEXT("Cabin"))) Cabins.Add(Bounds);
+        else if (Mesh->GetFName()==TEXT("SM_OK_SupplyCrate") || Mesh->GetFName()==TEXT("SM_OK_CommandVan") ||
+            Mesh->GetFName()==TEXT("SM_OK_Car")) Occupied.Add(Bounds);
+    }
+    for (const FBox& Cabin:Cabins)
+    {
+        Occupied.Add(Cabin);
+        // Keep a clear approach along the centre of each facade, including rotated huts.
+        const FVector C=Cabin.GetCenter(), E=Cabin.GetExtent();
+        Occupied.Add(FBox::BuildAABB(C,FVector(90,E.Y+170,100)));
+        Occupied.Add(FBox::BuildAABB(C,FVector(E.X+170,90,100)));
     }
     auto Reserved=[this](FVector P)
     {
@@ -40,18 +52,26 @@ void AOKRTGameMode::DressScene()
         auto* Mesh=NewObject<UHierarchicalInstancedStaticMeshComponent>(Owner);
         Owner->SetRootComponent(Mesh); Owner->AddInstanceComponent(Mesh);
         Mesh->SetStaticMesh(Asset); Mesh->SetCollisionProfileName(TEXT("NoCollision"));
-        Mesh->SetCanEverAffectNavigation(false); Mesh->RegisterComponent();
+        Mesh->SetReceivesDecals(false); Mesh->SetCanEverAffectNavigation(false); Mesh->RegisterComponent();
         Owner->Tags.Add(TEXT("AtmosphericDressing"));
         FRandomStream Random(Seed+MissionId);
         const FBox Local=Asset->GetBoundingBox(); const FVector Extent=Local.GetSize();
         for (const FBox& Cabin:Cabins) for (int32 I=0;I<PerCabin;++I)
         {
             const FVector2D Size(Cabin.GetSize());
-            const FVector2D Offset=I%2 ? FVector2D(-Size.X*.5-50-Random.FRandRange(0,65),Random.FRandRange(-Size.Y*.4,Size.Y*.4)) :
-                FVector2D(Random.FRandRange(-Size.X*.4,Size.X*.4),-Size.Y*.5-50-Random.FRandRange(0,65));
-            const FVector P=Cabin.GetCenter()+FVector(Offset.X,Offset.Y,-Cabin.GetCenter().Z);
+            const double Gap=Random.FRandRange(65,125);
+            const double Along=Random.FRandRange(-.45f,.45f);
+            const double Side=(I%4<2 ? -1. : 1.);
+            const FVector2D Offset=I%2 ? FVector2D(Side*(Size.X*.5+Gap),Along*Size.Y) :
+                FVector2D(Along*Size.X,Side*(Size.Y*.5+Gap));
+            FVector P=Cabin.GetCenter()+FVector(Offset.X,Offset.Y,0);
+            P.Z=-8.;
             if (Reserved(P)) continue;
             const float Scale=Width/FMath::Max(Extent.X,Extent.Y)*Random.FRandRange(.8f,1.15f);
+            const double Radius=.5*FVector2D(Extent).Size()*Scale;
+            const FBox Area=FBox::BuildAABB(P,FVector(Radius,Radius,100));
+            if (Occupied.ContainsByPredicate([&Area](const FBox& Other){return Other.IntersectXY(Area);})) continue;
+            Occupied.Add(Area);
             const FQuat Rotation(FVector::UpVector,Random.FRandRange(0,2*PI));
             const FVector Pivot(Local.GetCenter().X,Local.GetCenter().Y,Local.Min.Z);
             Mesh->AddInstance(FTransform(Rotation,P-Rotation.RotateVector(Pivot*Scale),FVector(Scale)));

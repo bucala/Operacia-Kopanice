@@ -8,6 +8,11 @@ for name,material in [('SM_OK_WinterGround','M_Snow'),('SM_OK_WinterCobbles','M_
     assert isinstance(mesh,ue.StaticMesh) and isinstance(mat,ue.Material),name
     assert mesh.get_material(0)==mat,name+' persisted material'
     assert not mesh.get_editor_property('nanite_settings').enabled,name+' exact surface'
+    if name=='SM_OK_SupplyCrate':
+        assert mesh.get_material(1)==ue.load_asset(root+'/M_BlackIron'), 'Missing iron straps'
+        extent=mesh.get_bounds().box_extent
+        assert abs(extent.x-30)<.1 and abs(extent.y-26.35)<.1, 'Supply footprint'
+        assert abs(extent.z*2*2.7-123)<1, 'Stack must match bridge cover height'
     if name=='SM_OK_WinterGround':
         b=mesh.get_bounds()
         assert abs(b.origin.x-900)<1 and abs(b.origin.y-900)<1,'World alignment'

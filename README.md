@@ -119,6 +119,17 @@ potom v adresári projektu `blender -b --factory-startup --python Tools/build_pa
 Rovnaký UE skript s prepínačom `-OKImportPaving` načíta výsledné modely.
 Materiály snehu, rieky a kameňa obnoví `Content/Python/refine_surface_transitions.py`.
 
+Druhý variant drevenice obnovíš zo zdrojového modelu Winterwood. V adresári projektu spusti
+`blender -b --factory-startup --disable-autoexec "Meshy_AI_Winterwood_Cabin_0915154730_texture.blend" --python Tools/build_winterwood.py -- Saved/TerrainReview`.
+Uveď úplnú cestu k súboru Blenderu. Potom v UE spusti `Content/Python/import_winterwood.py`.
+Import ponechá pôvodné textúry a materiál. Na hranie stačí uložený model v projekte.
+
+Debny sú súčasťou projektu. Ak chceš obnoviť model, spusti v priečinku projektu
+`blender -b --factory-startup --python Tools/build_supply_crate.py -- Saved/TerrainReview`.
+V UE potom spusti `Content/Python/import_supply_crate.py` a po novom načítaní projektu
+`Content/Python/validate_winter_environment.py`. Kontrola overí materiály aj výšku
+dvoch debien, ktoré pri moste tvoria kryt.
+
 Na porovnanie animácií spusti v Unreal Editore projekt cez príkazový riadok s parametrami
 `/Engine/Maps/Entry -game -OKRTSmoke -OKGaitReview -RenderOffscreen -Unattended`.
 Skúška vytvorí v `Saved/Screenshots/WindowsEditor` 210 snímok `Stride0000.png` až
