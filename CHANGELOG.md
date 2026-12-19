@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Controls and targeting HUD
+
+- Add a Slovak controls reference in the options menu with party selection, specialist abilities and synchronized orders.
+- Show the active targeting tool above the action bar with a cancel button.
+- Correct the vision cone tooltip and preserve failed order feedback while a tool is armed.
+
 ### Character interaction and equipment
 
 - Fit a canvas field pack to the partisan's chest bone without adding collision.

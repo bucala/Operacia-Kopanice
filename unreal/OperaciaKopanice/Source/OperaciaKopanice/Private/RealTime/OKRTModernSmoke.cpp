@@ -41,6 +41,19 @@ void AOKRTGameMode::ModernSmokeTick()
         Require(P->Specialist==EOKSpecialist::Partisan && O->Specialist==EOKSpecialist::Officer && P->Medkits==0 && O->Medkits==2,TEXT("specialist equipment assigned by role"));
         FOKRTOrder Old; Old.Location=FVector(720,1260,0);
         Require(P->Submit(Old),TEXT("existing ordinary order accepted"));
+        Key(EKeys::F);
+        Require(PC->bArmed,TEXT("throw shortcut activates target selection"));
+        if (SmokeStage>=0) SmokeStage=30;
+        return;
+    }
+    case 30:
+    {
+        FVector2D CancelTarget;
+        Require(HUD->ValidateLayout() && HUD->FindButton(TEXT("CancelTarget"),CancelTarget) &&
+            HUD->Click(CancelTarget) && !PC->bArmed && P->QueueSize()==1 && P->Distractions==5,
+            TEXT("cancel target closes the tool without spending items or clearing the queue"));
+        if (SmokeStage<0) return;
+        SmokeStage=0;
         Key(EKeys::Z);
         Require(bCommandMode,TEXT("Z hotkey opens team planning"));
         Require(DraftMove(0,FVector(720,1260,0)) && DraftMove(1,FVector(720,1380,0)),TEXT("independent team drafts accepted"));

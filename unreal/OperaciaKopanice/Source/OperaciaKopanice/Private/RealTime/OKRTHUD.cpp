@@ -285,7 +285,7 @@ void AOKRTHUD::DrawHUD()
         Unit->Distractions>0 && !Unit->CarriedBody.IsValid());
     Button(TEXT("hand"),X+3*(S+4),Y,S,TEXT("Interakcia (E)"),[PC](){ PC->Arm(EOKOrder::Interact); },PC->bArmed && PC->ArmedOrder==EOKOrder::Interact);
     Button(TEXT("backpack"),X+4*(S+4),Y,S,TEXT("Preniest / polozit telo (B)"),[PC](){ PC->Arm(EOKOrder::Carry); });
-    Button(TEXT("eye"),X+5*(S+4),Y,S,TEXT("Zorné polia hliadok. V pruhoch pomáha plazenie (V)."),[G](){ G->ToggleCones(); },G->bCones);
+    Button(TEXT("eye"),X+5*(S+4),Y,S,TEXT("Zorné polia hliadok. V pruhovanej zóne pomáha plazenie."),[G](){ G->ToggleCones(); },G->bCones);
     Button(TEXT("menu"),X+6*(S+4),Y,S,TEXT("Menu (Esc)"),[G](){ G->ToggleMenu(); });
     const FName StanceIcons[]={TEXT("footprints"),TEXT("move_right"),TEXT("chevron_down"),TEXT("minus")};
     const TCHAR* StanceNames[]={TEXT("Chodza (W)"),TEXT("Beh (R)"),TEXT("Prikrcenie (C)"),TEXT("Plazenie (V)")};
@@ -314,13 +314,33 @@ void AOKRTHUD::DrawHUD()
     DrawRect(FLinearColor(.025f,.03f,.035f,.82f),16,MessageY,MessageW,44);
     Panels.Add(FBox2D(FVector2D(16,MessageY),FVector2D(16+MessageW,MessageY+44)));
     const bool RejectedTarget=G->CommandFeedbackOpacity()>0 && G->CommandFeedback.Accepted==0;
-    const FString Feedback=PC->bArmed && !RejectedTarget ? PC->ArmedOrder==EOKOrder::Takedown ? TEXT("Tichy utok: vyber hliadku") :
-        PC->ArmedOrder==EOKOrder::Knockout ? TEXT("Omracenie: pristup k hliadke zozadu") :
-        PC->ArmedOrder==EOKOrder::Bind ? TEXT("Zviazanie: vyber omracenu hliadku") :
-        PC->ArmedOrder==EOKOrder::Carry ? TEXT("Preniest telo: vyber ciel") :
-        PC->ArmedOrder==EOKOrder::Interact ? TEXT("Interakcia: vyber objekt") : PC->ArmedOrder==EOKOrder::Heal ? TEXT("Osetrenie: zraneny spojenec") : TEXT("Odlakanie: vyber miesto") : G->Message;
+    const TCHAR* TargetPrompt=TEXT("Odlákanie  ·  vyber miesto");
+    switch (PC->ArmedOrder)
+    {
+    case EOKOrder::Takedown: TargetPrompt=TEXT("Tichý útok  ·  vyber hliadku"); break;
+    case EOKOrder::Knockout: TargetPrompt=TEXT("Omráčenie  ·  vyber hliadku"); break;
+    case EOKOrder::Bind: TargetPrompt=TEXT("Zviazanie  ·  vyber omráčenú hliadku"); break;
+    case EOKOrder::Carry: TargetPrompt=TEXT("Prenášanie  ·  vyber telo"); break;
+    case EOKOrder::Interact: TargetPrompt=TEXT("Interakcia  ·  vyber objekt"); break;
+    case EOKOrder::Heal: TargetPrompt=TEXT("Ošetrenie  ·  vyber spojenca"); break;
+    default: break;
+    }
+    const FString Feedback=PC->bArmed && !RejectedTarget ? TEXT("Vyber cieľ vo svete. Esc alebo pravé tlačidlo zruší výber.") : G->Message;
     Wrap(Unit->Cooldown>0 ? FString::Printf(TEXT("%s | %.1fs"),*Feedback,Unit->Cooldown) : Feedback,24,MessageY+10,MessageW-16,.95f);
-    DrawOrderQueue(G,FVector2D(Compact ? 16 : X,(Compact ? MessageY : SkillsY)-78),Compact ? W-32 : 7*(S+4)-4);
+    const float QueueY=(Compact ? MessageY : SkillsY)-78;
+    DrawOrderQueue(G,FVector2D(Compact ? 16 : X,QueueY),Compact ? W-32 : 7*(S+4)-4);
+    if (PC->bArmed)
+    {
+        const float PromptX=Compact ? 16 : X;
+        const float PromptWidth=Compact ? W-32 : 7*(S+4)-4;
+        const float PromptY=QueueY-32;
+        DrawRect(FLinearColor(.09f,.12f,.10f,.98f),PromptX,PromptY,PromptWidth,26);
+        DrawRect(FLinearColor(.93f,.77f,.43f),PromptX,PromptY,3,26);
+        Label(TargetPrompt,PromptX+10,PromptY+5,.88f,FLinearColor(.98f,.85f,.57f));
+        Button(TEXT("x"),PromptX+PromptWidth-26,PromptY,26,TEXT("Zrušiť výber cieľa (Esc)"),[PC](){ PC->bArmed=false; });
+        Buttons.Last().Id=TEXT("CancelTarget");
+        Panels.Add(FBox2D(FVector2D(PromptX,PromptY),FVector2D(PromptX+PromptWidth,PromptY+26)));
+    }
     DrawCommandFeedback();
     DrawPartyMarkers();
     float MouseX,MouseY;

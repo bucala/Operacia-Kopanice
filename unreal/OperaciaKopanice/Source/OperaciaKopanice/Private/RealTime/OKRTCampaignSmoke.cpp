@@ -88,7 +88,17 @@ void AOKRTGameMode::CampaignSmokeTick()
         Click(TEXT("Markers")); Require(!bObjectiveMarkers,TEXT("objective marker toggle changes setting"));
         Click(TEXT("Markers"));
         Click(TEXT("PartyMarkers")); Require(!bPartyMarkers,TEXT("party marker menu toggle changes setting"));
-        Click(TEXT("PartyMarkers")); Click(TEXT("MenuBack")); Next(); break;
+        Click(TEXT("PartyMarkers")); Click(TEXT("OptionsTab3"));
+        if (SmokeStage>=0) SmokeStage=25;
+        break;
+    case 25:
+        Require(UI->ValidateLayout() && bOptions,TEXT("controls help fits the options menu"));
+        FScreenshotRequest::RequestScreenshot(TEXT("OKRT_ControlsHelp.png"),false,false);
+        Next(); break;
+    case 26:
+        Click(TEXT("MenuBack"));
+        if (SmokeStage>=0) SmokeStage=9;
+        break;
     case 9:
         bFrontEnd=false; OpenMenuPage(EOKMenuPage::Pause); Next(); break;
     case 10: Click(TEXT("Restart")); Next(); break;

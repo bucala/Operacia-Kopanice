@@ -98,9 +98,9 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
     }
     else if (Current==EOKMenuPage::Options)
     {
-        const TCHAR* Tabs[]={TEXT("Obraz"),TEXT("Kamera"),TEXT("Rozhranie")};
-        for (int32 I=0;I<3;++I)
-            MenuAction(FName(*FString::Printf(TEXT("OptionsTab%d"),I)),NAME_None,Tabs[I],FVector2D(X+I*(MW/3),Y),FVector2D(MW/3-4,40),[this,I](){ OptionsTab=I; },OptionsTab==I);
+        const TCHAR* Tabs[]={TEXT("Obraz"),TEXT("Kamera"),TEXT("Rozhranie"),TEXT("Ovládanie")};
+        for (int32 I=0;I<UE_ARRAY_COUNT(Tabs);++I)
+            MenuAction(FName(*FString::Printf(TEXT("OptionsTab%d"),I)),NAME_None,Tabs[I],FVector2D(X+I*(MW/4),Y),FVector2D(MW/4-4,40),[this,I](){ OptionsTab=I; },OptionsTab==I);
         auto Toggle=[&](FName Id,const TCHAR* Text,float DY,bool Value,TFunction<void()> Action)
         {
             Row(Id,NAME_None,Text,DY,MoveTemp(Action),Value);
@@ -128,6 +128,25 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
             Toggle(TEXT("Routes"),TEXT("Trasy rozkazov"),120,G->bPathPreview,[G](){ G->bPathPreview=!G->bPathPreview; G->SavePreferences(); });
             Toggle(TEXT("Markers"),TEXT("Znacky cielov"),176,G->bObjectiveMarkers,[G](){ G->bObjectiveMarkers=!G->bObjectiveMarkers; G->SavePreferences(); });
             Toggle(TEXT("PartyMarkers"),TEXT("Znacky timu"),232,G->bPartyMarkers,[G](){ G->bPartyMarkers=!G->bPartyMarkers; G->SavePreferences(); });
+        }
+        if (OptionsTab==3)
+        {
+            const TCHAR* Keys[]={TEXT("1 / 2 / 3"),TEXT("Ľavé / pravé tlačidlo"),TEXT("Shift + klik"),TEXT("Medzerník / Esc"),
+                TEXT("W / R / C / V"),TEXT("E / F / B"),TEXT("K / G / T"),TEXT("Y / H"),TEXT("Z / Enter"),TEXT("F5 / F9")};
+            const TCHAR* Actions[]={TEXT("Člen tímu / celý tím"),TEXT("Rozkaz / výber jednotky"),TEXT("Pridať rozkaz do fronty"),
+                TEXT("Pauza / zrušiť výber alebo otvoriť menu"),TEXT("Chôdza / beh / prikrčenie / plazenie"),
+                TEXT("Interakcia / kameň / prenášanie"),TEXT("Omráčiť / zviazať / tichý útok"),TEXT("Pískanie partizána / ošetrenie dôstojníkom"),TEXT("Naplánovať / vykonať synchronizované akcie"),
+                TEXT("Uložiť / načítať hru")};
+            const float Start=Y+52;
+            const float LineHeight=FMath::Min(32.f,(Footer-Start-8)/UE_ARRAY_COUNT(Keys));
+            const float KeyWidth=Compact ? 135.f : 180.f;
+            for (int32 I=0;I<UE_ARRAY_COUNT(Keys);++I)
+            {
+                const float LineY=Start+I*LineHeight;
+                DrawRect(FLinearColor(.025f,.045f,.043f,I%2 ? .72f : .91f),X,LineY,MW,LineHeight-1);
+                Label(Keys[I],X+8,LineY+4,Compact ? .74f : .90f,Gold);
+                Wrap(Actions[I],X+KeyWidth,LineY+4,MW-KeyWidth-8,Compact ? .73f : .90f);
+            }
         }
         Back();
     }
