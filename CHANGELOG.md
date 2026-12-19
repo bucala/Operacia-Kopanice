@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Winter roads and river
+
+- Sample the snow mesh to fit rounded cobbles and subdivided planks to the first mission.
+- Limit road relief on the flat campaign maps and keep planks above the stone surface.
+- Blend packed snow into irregular verges and add moving ripples beneath a fixed ice margin.
+
 ### Character movement and skinning
 
 - Centre the two supplied meshes on the shared skeleton and adjust boot, coat and sleeve weights.

@@ -114,6 +114,11 @@ Táto úprava sa týka iba hlavnej Unreal verzie; webové ovládanie zostáva ne
 
 V hlavnej verzii sa krok oboch členov tímu aj hliadok prispôsobuje rýchlosti. Na snehu ostávajú dočasné odtlačky topánok, ktoré po 15 sekundách začnú miznúť.
 
+Pri obnove dlažby spusti v UE Python skript `Content/Python/rebuild_paving.py`,
+potom v adresári projektu `blender -b --factory-startup --python Tools/build_paving.py -- Saved/TerrainReview`.
+Rovnaký UE skript s prepínačom `-OKImportPaving` načíta výsledné modely.
+Materiály snehu, rieky a kameňa obnoví `Content/Python/refine_surface_transitions.py`.
+
 Na porovnanie animácií spusti v Unreal Editore projekt cez príkazový riadok s parametrami
 `/Engine/Maps/Entry -game -OKRTSmoke -OKGaitReview -RenderOffscreen -Unattended`.
 Skúška vytvorí v `Saved/Screenshots/WindowsEditor` 210 snímok `Stride0000.png` až

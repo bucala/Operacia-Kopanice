@@ -84,10 +84,24 @@ void AOKRTGameMode::BuildAdditionalMission()
     }
     else MissionTargetActor=MissionProp(Van,FVector(4800,2600,0),FVector2D(900,360),90,true,TEXT("MissionCommandPost"));
     // These imported courtyard/path meshes remain visual; proxies own all navigation.
-    MissionProp(TEXT("/Game/Kopanice/WinterGround/SM_OK_WinterCobbles.SM_OK_WinterCobbles"),
-        MissionId==1 ? FVector(3600,3300,-5) : FVector(3900,3500,-5),FVector2D(3500,4000),0,false,TEXT("MissionRoad"));
-    MissionProp(TEXT("/Game/Kopanice/WinterGround/SM_OK_WoodenPaths.SM_OK_WoodenPaths"),
-        FVector(2900,3800,0),FVector2D(2700,3300),90,false,TEXT("MissionPaths"));
+    // These maps have a level snow plane at -8 cm. Compress the imported
+    // hillside relief about its lowest point, preserving the road's XY fit.
+    auto PlaceSurface=[this](const TCHAR* Path,FVector Center,FVector2D Size,float Yaw,FName Tag,float Relief)
+    {
+        auto* Surface=MissionProp(Path,Center,Size,Yaw,false,Tag);
+        if (!Surface) return;
+        const FBox Bounds=Surface->GetStaticMeshComponent()->GetStaticMesh()->GetBoundingBox();
+        FVector Scale=Surface->GetActorScale3D();
+        Scale.Z=Relief/FMath::Max(Bounds.GetSize().Z,1.);
+        FVector Location=Surface->GetActorLocation();
+        Location.Z=Center.Z-Bounds.Min.Z*Scale.Z;
+        Surface->SetActorScale3D(Scale);
+        Surface->SetActorLocation(Location);
+    };
+    PlaceSurface(TEXT("/Game/Kopanice/WinterGround/SM_OK_WinterCobbles.SM_OK_WinterCobbles"),
+        MissionId==1 ? FVector(3600,3300,-7.65) : FVector(3900,3500,-7.65),FVector2D(3500,4000),0,TEXT("MissionRoad"),1.5f);
+    PlaceSurface(TEXT("/Game/Kopanice/WinterGround/SM_OK_WoodenPaths.SM_OK_WoodenPaths"),
+        FVector(2900,3800,-6),FVector2D(2700,3300),90,TEXT("MissionPaths"),2.f);
     TNTMarker=MissionProp(Crate,TNTLocation,FVector2D(90,90),0,false,TEXT("MissionSupplies"));
     for (const FVector P:{HideLocation+FVector(90,0,0),FVector(1900,3700,0),FVector(3500,2800,0),FVector(3800,5100,0)})
     {

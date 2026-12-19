@@ -27,45 +27,57 @@ float3 timber=lerp(float3(.135,.092,.069),float3(.235,.175,.136),weather)*grain;
 return lerp(timber,snow,dust*(.09+.66*upward));
 ''',
 'Stone':road+snow+'''
-float wornEdge = smoothstep(48,142,d + 38*(n-.5) + 10*sin(P.y*.041+P.x*.021));
+float grainDrift = cos(P.x*.083+sin(P.y*.074)*2);
+float wornEdge = smoothstep(54,132,d + 48*(n-.5) + 15*sin(P.y*.041+P.x*.021) + 9*grainDrift);
 float footprint = max(length(ddx(P.xy)),length(ddy(P.xy)));
 float grain = sin(P.x*.29+sin(P.y*.17))*sin(P.y*.23);
 grain *= 1-smoothstep(2,9,footprint);
 float mottling = .5+.5*sin(P.x*.059+1.6*sin(P.y*.073))*cos(P.y*.048);
-float3 rock = lerp(float3(.18,.19,.19),float3(.34,.32,.29),mottling) + grain*.018;
+float3 rock = lerp(float3(.15,.16,.18),float3(.36,.33,.31),mottling) + grain*.029;
 float powder = saturate(.03+.18*n+.84*wornEdge+.16*(mottling-.5));
 return lerp(rock,snow,powder);
 ''',
 'Snow':road+snow+'''
 float river=abs(P.x-(1080+saturate(max(-90-P.y,P.y-1530)/600)*230*sin(P.y*.0025)));
-float bank = 1-smoothstep(74,132,river+9*sin(P.y*.047)+14*(n-.5));
+float brokenEdge=river+7*sin(P.y*.047)+13*(n-.5)+3*cos(P.y*.157);
+float bank=1-smoothstep(79,122,brokenEdge);
+float wet=1-smoothstep(-38,-17,P.z);
+float3 shelf=lerp(float3(.58,.68,.78),float3(.18,.26,.30),wet);
 float lane = 1-smoothstep(50,149,d+32*(n-.5));
-float3 packed = lerp(float3(.26,.28,.29),float3(.51,.55,.57),n);
-return lerp(lerp(snow,packed,lane*.87),float3(.38,.47,.51),bank*.61);
+float3 packed = lerp(float3(.37,.42,.49),float3(.65,.70,.78),n);
+return lerp(lerp(snow,packed,lane*.78),shelf,bank*.86);
 ''',
-'Water':'''float centre=1080+saturate(max(-90-P.y,P.y-1530)/600)*230*sin(P.y*.0025);
-float x = P.x-centre;
-float edge = abs(x)+5*sin(P.y*.047)+3*sin(P.y*.115+x*.024);
-float shoal = smoothstep(38,88,edge);
-float ice = smoothstep(72,88,edge);
-float2 q = float2(x,P.y-T*22);
-float eddy = sin(q.y*.031+x*.048+1.4*sin(q.x*.033+q.y*.013))+cos(q.x*.067-q.y*.029);
-float ripple = sin(q.x*.14+q.y*.095+eddy*2.7);
-float detail = 1-smoothstep(2,13,max(length(ddx(q)),length(ddy(q))));
-float glint = smoothstep(.60,1,ripple)*smoothstep(.15,1.35,eddy)*detail;
-float3 water = lerp(float3(.032,.077,.090),float3(.106,.178,.182),shoal);
-return lerp(water+.003*eddy+.014*glint,float3(.49,.61,.65),ice*.88);
-'''}
+}
 
-water_normal = '''
+# The banks stay fixed while two ripple scales follow the meandering channel.
+flow = '''
 float centre=1080+saturate(max(-90-P.y,P.y-1530)/600)*230*sin(P.y*.0025);
-float2 q=float2(P.x-centre,P.y-T*22);
-float eddy=sin(q.y*.031+q.x*.048+1.4*sin(q.x*.033+q.y*.013))+cos(q.x*.067-q.y*.029);
-float detail=1-smoothstep(2,13,max(length(ddx(q)),length(ddy(q))));
-float shortWave=detail*cos(q.x*.14+q.y*.095+eddy*2.7);
-float2 tilt=float2(.026*cos(q.x*.067-q.y*.029),.025*sin(q.y*.031+eddy));
-tilt += float2(.036,.024)*shortWave;
-return normalize(float3(tilt*(1-.8*smoothstep(65,85,abs(q.x))),1));
+float x=P.x-centre;
+float edge=abs(x)+4*sin(P.y*.047)+2.5*cos(P.y*.157+x*.043);
+float shallows=smoothstep(42,84,edge);
+float ice=smoothstep(71,85,edge+2*sin(x*.31+P.y*.18));
+float2 q=float2(x,P.y-T*32);
+float2 cell=q*float2(.048,.026);
+float2 f=frac(cell);
+f=f*f*(3-2*f);
+float seed=dot(floor(cell),float2(127.1,311.7));
+float4 hash=frac(sin(seed+float4(0,127.1,311.7,438.8))*43758.5453);
+float bend=2*lerp(lerp(hash.x,hash.y,f.x),lerp(hash.z,hash.w,f.x),f.y)-1;
+float ripple=sin(q.y*.146+x*.061+bend*3.1)*.52+cos(q.y*.097-x*.13+bend*2.1)*.48;
+float fine=cos((P.y-T*44)*.221-x*.164+bend*3.1);
+float detail=1-smoothstep(2,10,max(length(ddx(q)),length(ddy(q))));
+'''
+codes['Water']=flow+'''
+float3 water=lerp(float3(.036,.090,.115),float3(.126,.227,.249),shallows);
+float glint=smoothstep(.70,1.,ripple)*smoothstep(.15,.98,fine)*detail;
+float foam=smoothstep(.74,.99,fine)*shallows*detail*(.5+.5*ripple);
+water+=.010*bend+.004*ripple+.04*glint+.065*foam;
+return lerp(water,float3(.46,.60,.69),ice*.83);
+'''
+water_normal=flow+'''
+float2 slope=float2(.018*bend,.013*sin(q.y*.025+x*.05+bend));
+slope+=float2(.024*ripple-.017*fine,.017*ripple+.019*fine)*detail;
+return normalize(float3(slope*(1-.85*ice),1));
 '''
 for name,code in codes.items():
     mat=ue.load_asset(root+'M_'+name)

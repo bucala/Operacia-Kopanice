@@ -114,9 +114,20 @@ bool AOKWinterEnvironmentActor::BuildEnvironment()
         for (int32 I=0; I<UE_ARRAY_COUNT(Rocks); ++I)
             Place(Rock,Rocks[I],FRotator(0,I*73,0),.65f+(I%3)*.2f);
         // Keep small shore rocks inside the blocked river column and clear all crossings.
-        for (int32 Row : {0,2,6,8})
-            for (int32 Side : {-1,1})
-                Place(Rock,FVector(1080+Side*63,Row*180+25,-28),FRotator(0,Row*43,0),.18f);
+        FRandomStream Shore(1944);
+        for (const FVector2D Cluster : {FVector2D(-1,34),FVector2D(1,159),FVector2D(-1,362),
+            FVector2D(1,482),FVector2D(1,963),FVector2D(-1,1100),FVector2D(1,1360),FVector2D(-1,1460)})
+        {
+            const int32 Count=Shore.RandRange(2,4);
+            for (int32 I=0; I<Count; ++I)
+            {
+                const double X=1080+Cluster.X*Shore.FRandRange(68.f,89.f);
+                const double Y=Cluster.Y+I*22+Shore.FRandRange(-9.f,9.f);
+                const float Scale=I==0 ? Shore.FRandRange(.21f,.31f) : Shore.FRandRange(.09f,.18f);
+                const float Yaw=Shore.FRandRange(0.f,360.f);
+                Place(Rock,FVector(X,Y,-39),FRotator(0,Yaw,0),Scale);
+            }
+        }
         for (int32 I=0;I<20;++I)
         {
             const float Y=I<10 ? -240.f-I*180.f : 1700.f+(I-10)*180.f;

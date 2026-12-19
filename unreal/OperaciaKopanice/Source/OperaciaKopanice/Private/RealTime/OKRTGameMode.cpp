@@ -226,9 +226,6 @@ void AOKRTGameMode::BuildScene()
     if (MissionId==0)
     {
     GetWorld()->SpawnActor<AOKWinterEnvironmentActor>()->BuildEnvironment();
-    for (TActorIterator<AStaticMeshActor> It(GetWorld());It;++It)
-        if (const UStaticMesh* Asset=It->GetStaticMeshComponent()->GetStaticMesh(); Asset && Asset->GetName()==TEXT("SM_OK_WinterCobbles"))
-            It->SetActorScale3D(FVector(1,1,.45f)); // Embed visual paving; navigation remains on the bank proxies.
     auto* Cabin=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/Supplied/Cabin/SM_OK_Cabin.SM_OK_Cabin"));
     if (Cabin)
     {
