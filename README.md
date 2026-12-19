@@ -100,8 +100,9 @@ Každá misia sa dvakrát spustí v novom procese. Záznamy sú v `Saved/Logs/St
 
 Ide o editorom hostované demo, nie hotový EXE/APK ani Unreal web build.
 Postavy aj hliadky používajú odvodené modely s kostrou a procedurálnou animáciou
-chôdze podľa rýchlosti. Výška je zjednotená na 180 cm; animácie útoku a prenášania
-tiel zostávajú provizórne.
+chôdze podľa rýchlosti. Výška je zjednotená na 180 cm. Partizán má poľný batoh,
+ktorý sleduje pohyb hrudníka a počas prenášania tela sa skryje. Hod kameňa, tichý útok a prenášanie tela používajú
+procedurálne gestá. Zdvihnutie trvá pol sekundy a nemení načasovanie rozkazov.
 Prvá misia má časované hliadky: pri moste vojak čaká 12 sekúnd otočený na sever
 a následne most krátko kontroluje. Test celej misie prechádza so zapnutou AI.
 Detonátor sa odomkne až po úplnom prechode oboch členov tímu na východný breh;

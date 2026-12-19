@@ -86,6 +86,29 @@ void AOKRTGameMode::NonlethalSmokeTick()
         if (bTacticalPause)
         { if (Now-StageStarted<.2) return; TogglePause(); return; }
         if (!P->CarriedBody.IsValid() && Now-StageStarted<8) return;
+        if (P->CarriedBody.IsValid() && P->CarryBlend<1.f && Now-StageStarted<9) return;
+        Require(P->CarryBlend==1.f && Body->GetAttachParentActor()==P &&
+            FMath::Abs(FVector::DotProduct(Body->GetActorForwardVector(),P->GetActorForwardVector()))<.01 &&
+            FMath::IsNearlyEqual(Body->GetActorLocation().Z-P->Feet().Z,135.,1.),
+            TEXT("lift settles across shoulders at a fixed height above the feet"));
+        CameraTarget=P->Feet()+FVector(0,0,85); CameraDistance=1350; UpdateCamera();
+        if (SmokeStage<0) return;
+        StageStarted=Now;
+        SmokeStage=20;
+        return;
+    }
+    case 20:
+    {
+        if (Now-StageStarted<.35) return;
+        FScreenshotRequest::RequestScreenshot(TEXT("OKRT_ShoulderCarry.png"),false,false);
+        StageStarted=Now;
+        SmokeStage=21;
+        return;
+    }
+    case 21:
+    {
+        if (Now-StageStarted<.25) return;
+        SmokeStage=2;
         Require(Body->IsAlive() && !Body->IsOperational() && Body->bUnconscious && Body->bBound && Body->Health==100,
             TEXT("rear knockout and binding preserve enemy health"));
         Require(P->CarriedBody.Get()==Body && Body->Carrier.Get()==P && P->QueueSize()==0,TEXT("real-time chain carries bound enemy once"));
@@ -112,6 +135,9 @@ void AOKRTGameMode::NonlethalSmokeTick()
         Require(!ValidateSnapshot(S),TEXT("non-finite recovery clock rejected"));
         S->Units[2].RecoveryRemaining=0;
         Require(ApplySnapshot(S) && P->CarriedBody.Get()==Body && Body->bBound,TEXT("nonlethal pose and ownership restore from snapshot"));
+        Require(P->CarryBlend==1.f && Body->GetAttachParentActor()==P &&
+            FMath::IsNearlyEqual(Body->GetActorLocation().Z-P->Feet().Z,135.,1.),
+            TEXT("paused load restores full shoulder pose immediately"));
         P->DropBody(true);
         Require(Body->bHiddenBody && Body->IsHidden() && Body->IsAlive() && !Body->WakeUp() && !Guard->Vision->Sees(Body,Primary),
             TEXT("hidden bound enemy cannot wake or be seen"));

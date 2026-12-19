@@ -10,6 +10,27 @@
 #include "Materials/MaterialInterface.h"
 #include "TwoBoneIK.h"
 
+void AOKRTUnit::ResetMotion()
+{
+    if (auto* Pack=FindObjectFast<UStaticMeshComponent>(this,TEXT("FieldPack")))
+        Pack->SetVisibility(true);
+    for (auto& Contact:FootContacts) Contact={};
+    StepDirection=FVector::ZeroVector;
+    GaitPhase=SmoothedSpeed=MotionBlend=CrouchBlend=ProneBlend=CarryBlend=ReachTime=0;
+}
+
+void AOKRTUnit::UpdateLoadPose()
+{
+    auto* Body=CarriedBody.Get();
+    if (!Body || Body->GetAttachParentActor()!=this) return;
+    // Ground-relative heights keep the load stable when the capsule resizes.
+    const float Lift=FMath::SmoothStep(0.f,1.f,CarryBlend);
+    const float Height=FMath::Lerp(153.f-25*CrouchBlend,54.f,ProneBlend);
+    const float X=FMath::Lerp(48.f,-18.f,Lift);
+    const float Z=FMath::Lerp(18.f,Height,Lift);
+    Body->SetActorRelativeLocation(FVector(X,0,Z-GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-18));
+}
+
 void AOKRTUnit::UpdateAnimation(float Delta)
 {
     // Exponential response keeps starts and stops consistent across frame rates.
@@ -21,6 +42,12 @@ void AOKRTUnit::UpdateAnimation(float Delta)
     MotionBlend=FMath::Lerp(MotionBlend,FMath::Clamp(Speed2D/80.f,0.f,1.f),Response);
     CrouchBlend=FMath::Lerp(CrouchBlend,Stance==EOKStance::Crouch ? 1.f : 0.f,Response);
     ProneBlend=FMath::Lerp(ProneBlend,Stance==EOKStance::Prone ? 1.f : 0.f,Response);
+    CarryBlend=FMath::Clamp(CarryBlend+FrameDelta*(CarriedBody.IsValid() ? 2.f : -3.f),0.f,1.f);
+    UpdateLoadPose();
+    const float Carry=FMath::SmoothStep(0.f,1.f,CarryBlend);
+    const float LiftBend=CarriedBody.IsValid() ? FMath::Sin(PI*CarryBlend) : 0.f;
+    ReachTime=FMath::Max(0.f,ReachTime-FrameDelta);
+    const float Reach=FMath::Sin(PI*ReachTime/(bThrowGesture ? .55f : .42f))*(1-ProneBlend);
     const float Run=FMath::Clamp((Speed-190)/170.f,0.f,1.f);
     const float Stride=FMath::Lerp(FMath::Lerp(140.f,215.f,Run),84.f,FMath::Max(CrouchBlend,ProneBlend));
     const FVector LocalVelocity=GetActorQuat().UnrotateVector(GetVelocity());
@@ -40,7 +67,7 @@ void AOKRTUnit::UpdateAnimation(float Delta)
     const float Settle=FMath::Lerp(8.5f,10.f,Run)*MotionBlend*(1-FMath::Max(CrouchBlend,ProneBlend));
     Visual->SetRelativeLocation(FVector(-75*ProneBlend,0,
         -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3+24*ProneBlend-Settle));
-    Visual->SetRelativeRotation(FRotator(85*ProneBlend,0,0));
+    Visual->SetRelativeRotation(FRotator(-85*ProneBlend,0,0));
     auto* Rig=Cast<USkeletalMesh>(AnimatedVisual->GetSkinnedAsset());
     if (!Rig) return;
     const auto& Ref=Rig->GetRefSkeleton();
@@ -59,10 +86,17 @@ void AOKRTUnit::UpdateAnimation(float Delta)
         if (Name.StartsWith(TEXT("thigh_"))) Angle=Side*Swing*Amplitude-32*CrouchBlend;
         else if (Name.StartsWith(TEXT("calf_"))) Angle=FMath::Max(0.f,-Side*Swing)*32+62*CrouchBlend;
         else if (Name.StartsWith(TEXT("foot_"))) Angle=-20*CrouchBlend;
-        else if (Name.StartsWith(TEXT("arm_"))) Angle=Side*Swing*Amplitude*.85f*(1-2*ProneBlend)-25*ProneBlend;
-        else if (Name.StartsWith(TEXT("forearm_"))) Angle=-8*MotionBlend-34*Run+Side*Swing*4;
-        else if (Name==TEXT("chest")) Angle=10*CrouchBlend+9*Run*MotionBlend;
-        else if (Name==TEXT("head")) Angle=-8*CrouchBlend;
+        else if (Name.StartsWith(TEXT("arm_")))
+        {
+            const float Free=Side*Swing*Amplitude*.85f*(1-2*ProneBlend)-25*ProneBlend;
+            Angle=FMath::Lerp(Free,12.f,Carry)-22*LiftBend;
+            Angle-=Reach*(bThrowGesture ? (Side<0 ? 108.f : 14.f) : 76.f);
+        }
+        else if (Name.StartsWith(TEXT("forearm_")))
+            Angle=FMath::Lerp(-8*MotionBlend-34*Run+Side*Swing*4,-145.f,Carry)-Reach*19;
+        else if (Name==TEXT("chest"))
+            Angle=10*CrouchBlend+9*Run*MotionBlend+(13*Carry+32*LiftBend)*(1-ProneBlend)+12*Reach;
+        else if (Name==TEXT("head")) Angle=-8*CrouchBlend-10*Carry-18*LiftBend;
         // Rotate in the character sagittal plane despite FBX bone-axis conventions.
         const FVector Axis=Rest[I].GetRotation().Inverse().RotateVector(FVector::YAxisVector);
         Local.SetRotation((Local.GetRotation()*FQuat(Axis,FMath::DegreesToRadians(Angle))).GetNormalized());

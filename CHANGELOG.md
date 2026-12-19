@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Character interaction and equipment
+
+- Fit a canvas field pack to the partisan's chest bone without adding collision.
+- Animate throwing, close attacks and lifting a casualty, including a supported arm pose.
+- Align prone movement with facing and clear old foot anchors on wake and reload.
+- Share the shoulder attachment between pickup and saved games, with a rendered regression check.
+
 ### Windows DX12 startup
 
 - Run Lumen on the graphics queue to mitigate intermittent first-frame GPU faults during shadow rendering. Keep Nanite and virtual shadow maps enabled.

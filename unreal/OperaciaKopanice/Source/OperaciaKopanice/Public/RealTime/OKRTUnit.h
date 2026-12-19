@@ -81,6 +81,12 @@ private:
     float MotionBlend=0;
     float CrouchBlend=0;
     float ProneBlend=0;
+    float CarryBlend=0;
+    float ReachTime=0;
+    bool bThrowGesture=false;
+    void AttachBody(AOKRTUnit* Body,bool bRestore);
+    void UpdateLoadPose();
+    void ResetMotion();
     void LeaveSnowFootprint(FVector Position) const;
     int32 ReadyBatch=0;
     bool AwaitSynchronization(const FOKRTOrder& Order);

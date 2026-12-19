@@ -132,9 +132,7 @@ void AOKRTGameMode::ModernSmokeTick()
         bHasTNT=true; BreakBridge();
         auto* AI=CastChecked<AOKRTGuardController>(Enemies[1]->GetController());
         AI->AlertState=EOKAlert::Investigate; AI->Suspicion=.42f; AI->LastKnown=FVector(1600,900,0); AI->Wait=2.75f;
-        auto* Body=Enemies[0].Get(); P->CarriedBody=Body; Body->Carrier=P;
-        Body->GetCapsuleComponent()->SetCollisionProfileName(TEXT("NoCollision"));
-        Body->AttachToActor(P,FAttachmentTransformRules::KeepWorldTransform); Body->SetActorRelativeLocation(FVector(-35,0,50)); P->SetStance(P->Stance);
+        P->AttachBody(Enemies[0].Get(),true);
         CameraTarget=FVector(1550,850,0); CameraYaw=42; UpdateCamera(); ToggleCommandMode();
         Require(DraftMove(0,FVector(1560,950,0)),TEXT("post-sabotage escape draft accepted"));
         FOKRTOrder Heal; Heal.Kind=EOKOrder::Heal; Heal.Target=P; Heal.Location=P->Feet();

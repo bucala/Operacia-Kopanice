@@ -164,7 +164,7 @@ bool AOKRTGameMode::ApplySnapshot(const UOKRTSaveGame* S)
         U->CarriedBody.Reset(); U->Carrier.Reset(); U->Health=100; U->bUnconscious=U->bBound=false; U->RecoveryRemaining=0; U->bHiddenBody=false; U->SetActorHiddenInGame(false);
         U->Visual->SetRelativeRotation(FRotator::ZeroRotator);
         U->Visual->SetRelativeLocation(FVector(0,0,-87));
-        U->SmoothedSpeed=U->MotionBlend=0;
+        U->ResetMotion();
         U->CrouchBlend=V.Stance==EOKStance::Crouch ? 1.f : 0.f;
         U->ProneBlend=V.Stance==EOKStance::Prone ? 1.f : 0.f;
         U->GetCharacterMovement()->UnCrouch(false); U->GetCapsuleComponent()->SetCapsuleSize(30,90);
@@ -187,9 +187,7 @@ bool AOKRTGameMode::ApplySnapshot(const UOKRTSaveGame* S)
         auto* U=Units[I]; const auto& V=S->Units[I];
         if (Units.IsValidIndex(V.CarriedBody))
         {
-            auto* Body=Units[V.CarriedBody]; U->CarriedBody=Body; Body->Carrier=U;
-            Body->GetCapsuleComponent()->SetCollisionProfileName(TEXT("NoCollision"));
-            Body->AttachToActor(U,FAttachmentTransformRules::KeepWorldTransform); Body->SetActorRelativeLocation(FVector(-35,0,50)); U->SetStance(U->Stance);
+            U->AttachBody(Units[V.CarriedBody],true);
         }
         for (const auto& O:V.Orders) U->Orders.Add(Decode(O,Units));
     }

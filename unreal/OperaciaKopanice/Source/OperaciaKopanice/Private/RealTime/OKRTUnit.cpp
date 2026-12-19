@@ -68,6 +68,29 @@ void AOKRTUnit::Initialize(bool Guard,bool Officer)
         AnimatedVisual->SetRelativeLocation(FVector(0,0,-(Bounds.Origin.Z-Bounds.BoxExtent.Z)*Scale));
         VisualHeight=Bounds.BoxExtent.Z*2*Scale;
         Visual->SetVisibility(false,false);
+        // Keep the pack in body space at rest, then let the chest bone drive it.
+        const auto& Skeleton=Rig->GetRefSkeleton();
+        int32 Chest=Skeleton.FindBoneIndex(TEXT("chest"));
+        if (!Officer && Chest!=INDEX_NONE)
+        {
+            if (auto* Asset=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Kopanice/WinterGround/SM_OK_FieldPack.SM_OK_FieldPack")))
+            {
+                FTransform Rest=Skeleton.GetRefBonePose()[Chest];
+                while ((Chest=Skeleton.GetParentIndex(Chest))!=INDEX_NONE)
+                    Rest=Rest*Skeleton.GetRefBonePose()[Chest];
+                const FTransform Anchor=Rest*AnimatedVisual->GetRelativeTransform();
+                auto* Pack=NewObject<UStaticMeshComponent>(this,TEXT("FieldPack"));
+                AddInstanceComponent(Pack);
+                Pack->SetStaticMesh(Asset);
+                Pack->SetCollisionProfileName(TEXT("NoCollision"));
+                Pack->SetCanEverAffectNavigation(false);
+                Pack->SetReceivesDecals(false);
+                Pack->SetupAttachment(AnimatedVisual,TEXT("chest"));
+                const FTransform Fit(FQuat::Identity,FVector(-13,0,124),FVector(.92));
+                Pack->SetRelativeTransform(Fit.GetRelativeTransform(Anchor));
+                Pack->RegisterComponent();
+            }
+        }
     }
     else
     {
@@ -147,7 +170,7 @@ void AOKRTUnit::SetStance(EOKStance Value)
     if (!AnimatedVisual->GetSkinnedAsset())
     {
         Visual->SetRelativeLocation(FVector(Value==EOKStance::Prone ? -75 : 0,0,-GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3));
-        Visual->SetRelativeRotation(FRotator(Value==EOKStance::Prone ? 85 : Value==EOKStance::Crouch ? 18 : 0,0,0));
+        Visual->SetRelativeRotation(FRotator(Value==EOKStance::Prone ? -85 : Value==EOKStance::Crouch ? -18 : 0,0,0));
     }
 }
 float AOKRTUnit::VisibilityFactor() const
@@ -335,7 +358,7 @@ void AOKRTUnit::UpdateOrders()
     {
         if (Cooldown>0) return;
         if (AwaitSynchronization(Order)) return;
-        if (Game->Distract(this,Order.Location)) { --Distractions; Cooldown=6; }
+        if (Game->Distract(this,Order.Location)) { --Distractions; Cooldown=6; ReachTime=.55f; bThrowGesture=true; }
         FinishOrder(); return;
     }
     if (Order.Kind==EOKOrder::Whistle)
@@ -387,7 +410,7 @@ void AOKRTUnit::UpdateOrders()
         {
             if (Order.Kind==EOKOrder::Knockout) { Target->KnockOut(); Game->Message=TEXT("Hliadka omracena. Nezviazana sa zotavi."); }
             else { Target->TakeHit(100); Game->Message=TEXT("Hliadka neutralizovana."); }
-            Cooldown=3;
+            Cooldown=3; ReachTime=.42f; bThrowGesture=false;
         }
         else Game->Message=TEXT("Tichy utok vyzaduje pristup zozadu.");
     }
@@ -405,11 +428,7 @@ void AOKRTUnit::UpdateOrders()
     else if (AwaitSynchronization(Order)) return;
     if (Order.Kind==EOKOrder::Carry && Target && Target->IsBody())
     {
-        CarriedBody=Target; Target->Carrier=this;
-        Target->GetCapsuleComponent()->SetCollisionProfileName(TEXT("NoCollision"));
-        Target->AttachToActor(this,FAttachmentTransformRules::KeepWorldTransform);
-        Target->SetActorRelativeLocation(FVector(-35,0,50));
-        SetStance(Stance);
+        AttachBody(Target,false);
     }
     if (Order.Kind==EOKOrder::Interact) Game->Interact(this,Order.Interaction);
     FinishOrder();
@@ -433,7 +452,9 @@ void AOKRTUnit::IncapacitatedPose()
     GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     GetCapsuleComponent()->SetCollisionResponseToAllChannels(ECR_Ignore);
     GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
-    Visual->SetRelativeLocation(FVector(-75,0,-18));
+    ResetMotion();
+    UpdateAnimation(0);
+    Visual->SetRelativeLocation(FVector(90,0,-12));
     Visual->SetRelativeRotation(FRotator(90,0,0));
     Vision->bConeVisible=false; Vision->SetVisibility(false);
 }
@@ -466,19 +487,35 @@ bool AOKRTUnit::WakeUp()
     GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     Visual->SetRelativeRotation(FRotator::ZeroRotator);
     Visual->SetRelativeLocation(FVector(0,0,-87));
-    StepDirection=FVector::ZeroVector;
-    GaitPhase=SmoothedSpeed=MotionBlend=CrouchBlend=ProneBlend=0;
+    ResetMotion();
     SetStance(EOKStance::Walk); UpdateAnimation(0);
     if (auto* Game=GetWorld()->GetAuthGameMode<AOKRTGameMode>()) Vision->bConeVisible=Game->bCones;
     if (auto* AI=Cast<AOKRTGuardController>(GetController()))
     { AI->AlertState=EOKAlert::Patrol; AI->Investigate(Foot); }
     return true;
 }
+void AOKRTUnit::AttachBody(AOKRTUnit* Body,bool bRestore)
+{
+    // Stow the pack while the shoulder slot is occupied.
+    if (auto* Pack=FindObjectFast<UStaticMeshComponent>(this,TEXT("FieldPack")))
+        Pack->SetVisibility(false);
+    CarriedBody=Body;
+    Body->Carrier=this;
+    Body->GetCapsuleComponent()->SetCollisionProfileName(TEXT("NoCollision"));
+    Body->AttachToActor(this,FAttachmentTransformRules::KeepWorldTransform);
+    Body->SetActorRelativeRotation(FRotator(0,90,0));
+    SetStance(Stance);
+    CarryBlend=bRestore ? 1.f : 0.f;
+    ReachTime=0;
+    UpdateAnimation(0);
+}
+
 void AOKRTUnit::DropBody(bool bHide)
 {
     auto* Body=CarriedBody.Get();
     if (!Body) return;
     Body->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+    Body->SetActorRotation(GetActorRotation());
     Body->SetActorLocation(Feet()+GetActorRightVector()*65+FVector(0,0,30));
     Body->Carrier.Reset(); Body->bHiddenBody=bHide;
     Body->SetActorHiddenInGame(bHide);
@@ -489,6 +526,8 @@ void AOKRTUnit::DropBody(bool bHide)
         Body->GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
     }
     else { Body->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); Body->Stimuli->UnregisterFromPerceptionSystem(); }
+    if (auto* Pack=FindObjectFast<UStaticMeshComponent>(this,TEXT("FieldPack")))
+        Pack->SetVisibility(true);
     CarriedBody.Reset(); SetStance(Stance);
 }
 void AOKRTUnit::Tick(float Delta)
