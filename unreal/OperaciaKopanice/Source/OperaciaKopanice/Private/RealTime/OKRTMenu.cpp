@@ -2,6 +2,7 @@
 #include "RealTime/OKRTGameMode.h"
 #include "RealTime/OKRTPlayerController.h"
 #include "Engine/Engine.h"
+#include "Engine/Texture2D.h"
 
 bool AOKRTHUD::FindButton(FName Id,FVector2D& Center) const
 {
@@ -13,25 +14,38 @@ void AOKRTHUD::MenuAction(FName Id,FName Image,const FString& Text,FVector2D P,F
     const FBox2D Bounds(P,P+Size);
     float X=0,Y=0;
     const bool Hover=PlayerOwner->GetMousePosition(X,Y) && Bounds.IsInsideOrOn(FVector2D(X,Y));
-    DrawRect(Active ? FLinearColor(.17f,.23f,.20f,.98f) : Hover ? FLinearColor(.10f,.16f,.14f,.98f) : FLinearColor(.035f,.055f,.052f,.97f),P.X,P.Y,Size.X,Size.Y);
-    DrawRect(Active ? FLinearColor(.90f,.76f,.44f) : Hover ? FLinearColor(.48f,.70f,.59f) : FLinearColor(.20f,.29f,.25f),P.X,P.Y,3,Size.Y);
-    if (!Image.IsNone()) Icon(Image,P.X+10,P.Y+(Size.Y-22)/2,22,FLinearColor(.88f,.79f,.54f));
-    Label(Text,P.X+(Image.IsNone() ? 12 : 44),P.Y+(Size.Y-16)/2,1.f,Active ? FLinearColor(.95f,.87f,.65f) : FLinearColor(.85f,.89f,.88f));
+    const FLinearColor Border=Active ? FLinearColor(.91f,.67f,.27f) :
+        Hover ? FLinearColor(.68f,.48f,.22f) : FLinearColor(.24f,.18f,.10f);
+    DrawRect(Border,P.X,P.Y,Size.X,Size.Y);
+    DrawRect(Active ? FLinearColor(.18f,.105f,.034f) : Hover ? FLinearColor(.105f,.071f,.031f) :
+        FLinearColor(.034f,.028f,.022f),P.X+1,P.Y+1,Size.X-2,Size.Y-2);
+    DrawRect(Border,P.X+1,P.Y+2,Active || Hover ? 4 : 2,Size.Y-4);
+    if (!Image.IsNone()) Icon(Image,P.X+10,P.Y+(Size.Y-22)/2,22,FLinearColor(.92f,.74f,.38f));
+    Label(Text,P.X+(Image.IsNone() ? 12 : 44),P.Y+(Size.Y-16)/2,1.f,
+        Active ? FLinearColor(1.f,.88f,.60f) : FLinearColor(.89f,.85f,.77f));
     Buttons.Add({Bounds,MoveTemp(Action),Text,Id});
 }
 void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
 {
     Buttons.Reset(); Panels.Reset(); Panels.Add(FBox2D(FVector2D::ZeroVector,FVector2D(W,H)));
-    DrawRect(FLinearColor(.012f,.023f,.022f,.76f),0,0,W,H);
+    DrawRect(FLinearColor(.012f,.008f,.005f,.84f),0,0,W,H);
     const bool Compact=W<800;
     const float MW=FMath::Min(920.f,W-40),MX=(W-MW)/2;
-    const float Top=FMath::Max(20.f,(H-650)/2);
-    const FLinearColor Gold(.91f,.8f,.52f);
-    Label(TEXT("OPERACIA KOPANICE"),MX,Top,Compact ? 1.6f : 2.1f,Gold);
-    Label(TEXT("TAKTICKA OPERACIA / ZIMA 1944"),MX,Top+40,.9f,FLinearColor(.57f,.68f,.67f));
-    DrawLine(MX,Top+66,MX+MW,Top+66,FLinearColor(.35f,.43f,.4f),1);
-    const float X=MX,Y=Top+88;
-    const float Footer=FMath::Min(H-66,Top+600);
+    const float Top=FMath::Max(14.f,(H-650)/2);
+    const float Footer=FMath::Min(H-58,Top+600);
+    const FLinearColor Gold(.94f,.74f,.39f);
+    const float HeaderHeight=Compact ? 65 : 91;
+    DrawRect(FLinearColor(.012f,.010f,.008f,.97f),MX,Top,MW,HeaderHeight);
+    DrawRect(Gold,MX,Top,MW,2);
+    if (auto* Logo=Texture(TEXT("OperaciaLogo")))
+    {
+        const float LogoHeight=HeaderHeight-8;
+        const float LogoWidth=LogoHeight*Logo->GetSizeX()/Logo->GetSizeY();
+        DrawTexture(Logo,MX+12,Top+4,LogoWidth,LogoHeight,0,0,1,1,FLinearColor::White,BLEND_Translucent);
+    }
+    else Label(TEXT("OPERÁCIA KOPANICE"),MX+12,Top+20,1.3f,Gold);
+    if (W>=600) Label(TEXT("ZIMA 1944"),MX+MW-96,Top+HeaderHeight-23,.91f,Gold);
+    const float X=MX,Y=Top+HeaderHeight+14;
     const float RowW=Compact ? MW : 370;
     auto Page=[G](EOKMenuPage P) { G->OpenMenuPage(P); };
     auto Row=[&](FName Id,FName Image,const FString& Text,float DY,TFunction<void()> Action,bool Active=false)
@@ -51,7 +65,7 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
         {
             MenuAction(Id,Image,Text,FVector2D(X,Y+42+Spacing*Index++),FVector2D(RowW,Spacing-6),MoveTemp(Action));
             Buttons.Last().bEnabled=Enabled;
-            if (!Enabled) DrawRect(FLinearColor(.02f,.03f,.03f,.55f),X,Y+42+Spacing*(Index-1),RowW,Spacing-6);
+            if (!Enabled) DrawRect(FLinearColor(.016f,.013f,.01f,.70f),X,Y+42+Spacing*(Index-1),RowW,Spacing-6);
         };
         if (!G->bFrontEnd && !Ended) PauseRow(TEXT("Resume"),TEXT("play"),TEXT("Pokracovat v misii"),[G](){ G->MenuBack(); });
         if (G->bWon && G->MissionId+1<OKMissions::Count)
@@ -79,7 +93,7 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
             const float RY=Y+44+I*(H<650 ? 78 : 102);
             MenuAction(FName(*FString::Printf(TEXT("Mission%d"),I)),TEXT("move_right"),M.Name,FVector2D(X,RY),FVector2D(MW,48),
                 [G,I](){ G->PreviewMission=I; G->OpenMenuPage(EOKMenuPage::Briefing); },G->MissionId==I);
-            Label(M.Setting,X+12,RY+55,.95f,FLinearColor(.65f,.75f,.72f));
+            Label(M.Setting,X+12,RY+55,.95f,FLinearColor(.76f,.68f,.53f));
             Label(G->MissionCompleted(I) ? TEXT("SPLNENA") : I==G->MissionId && !G->bFrontEnd ? TEXT("AKTUALNA") : TEXT("DOSTUPNA"),X+(H<650 ? MW-105 : 12),RY+(H<650 ? 55 : 75),.8f,Gold);
         }
         Back();
@@ -88,11 +102,11 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
     {
         const auto& M=OKMissions::Get(G->PreviewMission);
         Label(M.Name,X,Y,1.3f,Gold);
-        Label(M.Setting,X,Y+30,1.f,FLinearColor(.65f,.75f,.72f));
+        Label(M.Setting,X,Y+30,1.f,FLinearColor(.76f,.68f,.53f));
         Wrap(M.Briefing,X,Y+72,MW,1.1f);
-        Label(TEXT("NASADENY TIM"),X,Y+(H<650 ? 214 : 236),.9f,Gold);
-        Label(TEXT("Partizan / Dostojnik"),X,Y+(H<650 ? 242 : 282),1.f);
-        if (H>=650) Label(M.Id==0 ? TEXT("Kompaktna osada") : TEXT("Lesna oblast / 86.4 x 86.4 m"),X,Y+350,.95f,FLinearColor(.65f,.75f,.72f));
+        Label(TEXT("NASADENY TIM"),X,FMath::Min(Y+236,Footer-59),.9f,Gold);
+        Label(TEXT("Partizan / Dostojnik"),X,FMath::Min(Y+270,Footer-35),1.f);
+        if (H>=650) Label(M.Id==0 ? TEXT("Kompaktna osada") : TEXT("Lesna oblast / 86.4 x 86.4 m"),X,Y+350,.95f,FLinearColor(.76f,.68f,.53f));
         Back();
         MenuAction(TEXT("Deploy"),TEXT("play"),TEXT("Nasadit tim"),FVector2D(X+MW-180,Footer),FVector2D(180,40),[G](){ G->StartMission(G->PreviewMission); },true);
     }
@@ -113,7 +127,7 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
             const TCHAR* Names[]={TEXT("Nizka"),TEXT("Stredna"),TEXT("Vysoka"),TEXT("Ultra")};
             for (int32 I=0;I<4;++I)
                 MenuAction(FName(*FString::Printf(TEXT("Quality%d"),I)),NAME_None,Names[I],FVector2D(X+I*MW/4,Y+98),FVector2D(MW/4-4,42),[G,I](){ while (G->Quality!=I) G->CycleQuality(); },G->Quality==I);
-            Label(TEXT("Windows / Lumen / Nanite"),X,Y+169,.95f,FLinearColor(.65f,.75f,.72f));
+            Label(TEXT("Windows / Lumen / Nanite"),X,Y+169,.95f,FLinearColor(.76f,.68f,.53f));
         }
         if (OptionsTab==1)
         {
@@ -143,7 +157,7 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
             for (int32 I=0;I<UE_ARRAY_COUNT(Keys);++I)
             {
                 const float LineY=Start+I*LineHeight;
-                DrawRect(FLinearColor(.025f,.045f,.043f,I%2 ? .72f : .91f),X,LineY,MW,LineHeight-1);
+                DrawRect(FLinearColor(.046f,.033f,.019f,I%2 ? .72f : .91f),X,LineY,MW,LineHeight-1);
                 Label(Keys[I],X+8,LineY+4,Compact ? .74f : .90f,Gold);
                 Wrap(Actions[I],X+KeyWidth,LineY+4,MW-KeyWidth-8,Compact ? .73f : .90f);
             }

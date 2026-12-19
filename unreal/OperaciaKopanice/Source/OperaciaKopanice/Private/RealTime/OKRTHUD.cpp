@@ -40,10 +40,10 @@ void AOKRTHUD::Button(FName Name,float X,float Y,float Size,const FString& Tip,T
 {
     float MX=0,MY=0;
     const bool Hover=Enabled && PlayerOwner->GetMousePosition(MX,MY) && MX>=X && MY>=Y && MX<X+Size && MY<Y+Size;
-    DrawRect(Active ? FLinearColor(.22f,.24f,.21f,.98f) : Hover ? FLinearColor(.14f,.18f,.17f,.98f) : FLinearColor(.035f,.043f,.044f,.96f),X,Y,Size,Size);
-    const FLinearColor Edge=Active ? FLinearColor(.93f,.77f,.43f) : Hover ? FLinearColor(.44f,.65f,.58f) : FLinearColor(.20f,.25f,.24f);
+    DrawRect(Active ? FLinearColor(.18f,.118f,.041f,.98f) : Hover ? FLinearColor(.12f,.081f,.036f,.98f) : FLinearColor(.031f,.024f,.018f,.96f),X,Y,Size,Size);
+    const FLinearColor Edge=Active ? FLinearColor(.93f,.77f,.43f) : Hover ? FLinearColor(.73f,.52f,.25f) : FLinearColor(.26f,.19f,.105f);
     DrawRect(Edge,X,Y+Size-2,Size,2);
-    Icon(Name,X+9,Y+9,Size-18,!Enabled ? FLinearColor(.28f,.32f,.31f) : Active ? FLinearColor(.98f,.85f,.57f) : FLinearColor(.84f,.89f,.86f));
+    Icon(Name,X+9,Y+9,Size-18,!Enabled ? FLinearColor(.28f,.32f,.31f) : Active ? FLinearColor(.98f,.85f,.57f) : FLinearColor(.91f,.80f,.58f));
     Buttons.Add({FBox2D(FVector2D(X,Y),FVector2D(X+Size,Y+Size)),MoveTemp(Action),Tip});
     Buttons.Last().bEnabled=Enabled;
 }
@@ -123,7 +123,8 @@ void AOKRTHUD::DrawHUD()
         const float X=16,Y=18+I*(Compact ? Card+58 : 122);
         const float PanelHeight=Compact ? Card+48 : 110;
         const float Portrait=Compact ? Card-14 : 78;
-        DrawRect(FLinearColor(.026f,.038f,.039f,.96f),X,Y,Card,PanelHeight);
+        DrawRect(FLinearColor(.28f,.205f,.115f,.94f),X,Y,Card,PanelHeight);
+        DrawRect(FLinearColor(.019f,.015f,.012f,.96f),X+1,Y+1,Card-2,PanelHeight-2);
         const bool Active=Unit->IsSelected() && G->ActiveMember==I;
         DrawRect(Active ? FLinearColor(.81f,.68f,.36f) : Unit->IsSelected() ? FLinearColor(.45f,.72f,.55f) : FLinearColor(.22f,.23f,.22f),X,Y,Card,3);
         if (auto* T=Texture(I==0 ? TEXT("Partisan") : TEXT("Officer")))
@@ -165,7 +166,7 @@ void AOKRTHUD::DrawHUD()
         if (Unit->IsSelected()) WorldRing(Unit->Feet(),42,Active ? FLinearColor(.91f,.8f,.52f,.9f) : FLinearColor(.65f,.9f,.73f,.7f));
     }
     const float ObjectiveWidth=FMath::Min(320.f,W-Card-64);
-    DrawRect(FLinearColor(.026f,.038f,.039f,.96f),W-ObjectiveWidth-16,18,ObjectiveWidth,112);
+    DrawRect(FLinearColor(.019f,.015f,.012f,.96f),W-ObjectiveWidth-16,18,ObjectiveWidth,112);
     DrawRect(FLinearColor(.8f,.68f,.4f),W-ObjectiveWidth-16,18,3,112);
     Panels.Add(FBox2D(FVector2D(W-ObjectiveWidth-16,18),FVector2D(W-16,130)));
     Label(G->Mission().Name,W-ObjectiveWidth-6,28,.9f,FLinearColor(.91f,.8f,.52f));
@@ -269,8 +270,9 @@ void AOKRTHUD::DrawHUD()
     DrawTacticalMap(G,W,H);
     const float X=W-16-7*(S+4),Y=H-16-3*(S+4);
     const float SkillsY=Y-S-4;
+    DrawRect(FLinearColor(.58f,.40f,.17f,.9f),X-6,SkillsY-8,7*(S+4)+8,1);
     auto* Unit=G->Party[G->ActiveMember].Get();
-    DrawRect(FLinearColor(.018f,.027f,.028f,.90f),X-6,SkillsY-6,7*(S+4)+8,H-SkillsY-4);
+    DrawRect(FLinearColor(.017f,.012f,.009f,.90f),X-6,SkillsY-6,7*(S+4)+8,H-SkillsY-4);
     Panels.Add(FBox2D(FVector2D(X-6,SkillsY-6),FVector2D(W-12,H-10)));
     Button(TEXT("hand_fist"),X,SkillsY,S,TEXT("Omracit zozadu (K)"),[PC](){ PC->Arm(EOKOrder::Knockout); },PC->bArmed && PC->ArmedOrder==EOKOrder::Knockout,!Unit->CarriedBody.IsValid());
     Buttons.Last().Id=TEXT("Knockout");
@@ -311,7 +313,7 @@ void AOKRTHUD::DrawHUD()
     Buttons.Last().Id=TEXT("TacticalMap");
     const float MessageW=Compact ? W-32 : FMath::Min(490.f,X-32);
     const float MessageY=Compact ? SkillsY-52 : H-68;
-    DrawRect(FLinearColor(.025f,.03f,.035f,.82f),16,MessageY,MessageW,44);
+    DrawRect(FLinearColor(.022f,.016f,.012f,.82f),16,MessageY,MessageW,44);
     Panels.Add(FBox2D(FVector2D(16,MessageY),FVector2D(16+MessageW,MessageY+44)));
     const bool RejectedTarget=G->CommandFeedbackOpacity()>0 && G->CommandFeedback.Accepted==0;
     const TCHAR* TargetPrompt=TEXT("Odlákanie  ·  vyber miesto");
@@ -334,7 +336,7 @@ void AOKRTHUD::DrawHUD()
         const float PromptX=Compact ? 16 : X;
         const float PromptWidth=Compact ? W-32 : 7*(S+4)-4;
         const float PromptY=QueueY-32;
-        DrawRect(FLinearColor(.09f,.12f,.10f,.98f),PromptX,PromptY,PromptWidth,26);
+        DrawRect(FLinearColor(.15f,.093f,.027f,.98f),PromptX,PromptY,PromptWidth,26);
         DrawRect(FLinearColor(.93f,.77f,.43f),PromptX,PromptY,3,26);
         Label(TargetPrompt,PromptX+10,PromptY+5,.88f,FLinearColor(.98f,.85f,.57f));
         Button(TEXT("x"),PromptX+PromptWidth-26,PromptY,26,TEXT("Zrušiť výber cieľa (Esc)"),[PC](){ PC->bArmed=false; });

@@ -12,9 +12,9 @@ void AOKRTHUD::DrawTacticalMap(AOKRTGameMode* G,float W,float H)
     const FVector2D P(W-236,148),Size(220,184);
     MapPanel=FBox2D(P+FVector2D(8,26),P+Size-FVector2D(8,8));
     Panels.Add(FBox2D(P,P+Size));
-    DrawRect(FLinearColor(.025f,.035f,.035f,.93f),P.X,P.Y,Size.X,Size.Y);
+    DrawRect(FLinearColor(.019f,.015f,.012f,.95f),P.X,P.Y,Size.X,Size.Y);
     Label(TEXT("TAKTICKA MAPA"),P.X+9,P.Y+6,.85f,FLinearColor(.91f,.8f,.52f));
-    DrawRect(FLinearColor(.18f,.24f,.23f,.9f),MapPanel.Min.X,MapPanel.Min.Y,MapPanel.GetSize().X,MapPanel.GetSize().Y);
+    DrawRect(FLinearColor(.16f,.135f,.098f,.94f),MapPanel.Min.X,MapPanel.Min.Y,MapPanel.GetSize().X,MapPanel.GetSize().Y);
     const auto Bounds=G->TacticalBounds();
     auto Project=[&](FVector2D World)
     {

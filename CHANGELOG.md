@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Black and gold interface
+
+- Add the repository's Operacia Kopanice logo to the native menu.
+- Give menu controls, squad portraits, objectives and the tactical map a shared black and gold palette.
+- Keep gameplay alert colors distinct and fit briefing details above the buttons in compact windows.
+
 ### Controls and targeting HUD
 
 - Add a Slovak controls reference in the options menu with party selection, specialist abilities and synchronized orders.
