@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Windows DX12 startup
+
+- Run Lumen on the graphics queue to mitigate intermittent first-frame GPU faults during shadow rendering. Keep Nanite and virtual shadow maps enabled.
+- Add a repeatable DX12 launch check for all three missions with a separate log per process.
+
 ### Snow and riverbanks
 
 - Shade wind-shaped drifts and fine crust across all three missions, fading small details with distance.

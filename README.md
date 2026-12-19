@@ -89,6 +89,15 @@ Náhľad trasy rešpektuje dostupnosť cieľa, formáciu a koniec plánovanej tr
 
 Spustenie: `unreal/OperaciaKopanice/Start-Demo.ps1 -Build` v PowerShelli.
 Vyžaduje UE 5.8, Windows C++ build tools a `git lfs pull`.
+
+Na Windows sa Lumen spúšťa na grafickom rade GPU. Toto nastavenie má obmedziť
+pády DX12 pri prvej snímke a môže znížiť snímkovú frekvenciu. Na porovnanie
+s pôvodným správaním dočasne vynechaj riadok `r.Lumen.AsyncCompute=0` v
+`Config/Windows/WindowsEngine.ini` a reštartuj editor. Po obnovení nastavenia
+spusti z adresára projektu `./Tools/Test-DX12Startup.ps1 -Rounds 2`.
+Každá misia sa dvakrát spustí v novom procese. Záznamy sú v `Saved/Logs/Startup-*.log`.
+
+
 Ide o editorom hostované demo, nie hotový EXE/APK ani Unreal web build.
 Postavy aj hliadky používajú odvodené modely s kostrou a procedurálnou animáciou
 chôdze podľa rýchlosti. Výška je zjednotená na 180 cm; animácie útoku a prenášania
