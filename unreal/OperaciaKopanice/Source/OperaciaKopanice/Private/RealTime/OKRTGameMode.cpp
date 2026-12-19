@@ -439,6 +439,13 @@ void AOKRTGameMode::Pan(float X,float Y)
     CameraTarget.X=FMath::Clamp(CameraTarget.X,-300.,MissionId==0 ? 2200. : double(Mission().MapSize+300));
     CameraTarget.Y=FMath::Clamp(CameraTarget.Y,-300.,MissionId==0 ? 2000. : double(Mission().MapSize+300)); UpdateCamera();
 }
+void AOKRTGameMode::ResetTacticalCamera()
+{
+    CameraYaw=58.86f;
+    CameraTilt=47.f;
+    CameraDistance=MissionId==0 ? 4250.f : 9800.f;
+    FocusSelected();
+}
 void AOKRTGameMode::FocusSelected()
 {
     if (Party.IsValidIndex(ActiveMember)) CameraTarget=Party[ActiveMember]->Feet();
@@ -560,15 +567,15 @@ int32 AOKRTGameMode::PartyMembersOnSafeBank() const
 FString AOKRTGameMode::Objective() const
 {
     if (bLost) return TEXT("Misia zlyhala");
-    if (bWon) return TEXT("Misia splnena");
+    if (bWon) return TEXT("Misia splnená");
     const auto State=WorldState();
     switch (OKMissions::Stage(Mission(),State))
     {
-    case EOKObjectiveStage::Supply: return Mission().Goal==EOKMissionGoal::CommandPost ? TEXT("Ziskajte TNT pri sklade") : TEXT("Ziskajte TNT");
-    case EOKObjectiveStage::Crossing: return FString::Printf(TEXT("Prejdite most: %d/%d v bezpeci"),State.SafeBankCount,State.PartyCount);
-    case EOKObjectiveStage::Target: return Mission().Goal==EOKMissionGoal::Documents ? TEXT("Ziskajte dokumenty z tabora") :
-        Mission().Goal==EOKMissionGoal::CommandPost ? TEXT("Vyradte velitelstvo") : TEXT("Aktivujte detonator");
-    default: return TEXT("Dosiahnite vychod s celym timom");
+    case EOKObjectiveStage::Supply: return Mission().Goal==EOKMissionGoal::CommandPost ? TEXT("Získajte TNT pri sklade") : TEXT("Získajte TNT");
+    case EOKObjectiveStage::Crossing: return FString::Printf(TEXT("Prejdite most: %d/%d v bezpečí"),State.SafeBankCount,State.PartyCount);
+    case EOKObjectiveStage::Target: return Mission().Goal==EOKMissionGoal::Documents ? TEXT("Získajte dokumenty z tábora") :
+        Mission().Goal==EOKMissionGoal::CommandPost ? TEXT("Vyraďte veliteľstvo") : TEXT("Aktivujte detonátor");
+    default: return TEXT("Dosiahnite východ s celým tímom");
     }
 }
 FOKRTMissionState AOKRTGameMode::WorldState() const

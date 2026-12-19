@@ -50,8 +50,8 @@ void AOKRTHUD::DrawOrderQueue(AOKRTGameMode* G,FVector2D Position,float Width)
     {
         if (Position.Y<0) return;
         Panels.Add(FBox2D(Position,Position+FVector2D(Width,70)));
-        DrawRect(FLinearColor(.025f,.03f,.035f,.92f),Position.X,Position.Y,Width,70);
-        Label(TEXT("TIMOVY PLAN"),Position.X+8,Position.Y+6,.85f,FLinearColor(.91f,.8f,.52f));
+        Plate(Position.X,Position.Y,Width,70,true);
+        Label(TEXT("TÍMOVÝ PLÁN"),Position.X+8,Position.Y+6,.85f,FLinearColor(.91f,.8f,.52f));
         for (int32 I=0;I<G->Party.Num();++I)
         {
             FOKRTOrder O; const bool Valid=G->GetDraft(I,O);
@@ -75,11 +75,11 @@ void AOKRTHUD::DrawOrderQueue(AOKRTGameMode* G,FVector2D Position,float Width)
     for (const auto& Panel:Panels) if (Intersects(Panel)) return;
     for (const auto& Control:Buttons) if (Intersects(Control.Bounds)) return;
     Panels.Add(Bounds);
-    DrawRect(FLinearColor(.025f,.03f,.035f,.88f),Position.X,Position.Y,Width,70);
+    Plate(Position.X,Position.Y,Width,70);
     Label(FString::Printf(TEXT("%s | %d"),*Unit->DisplayName,Count),Position.X+8,Position.Y+5,.9f,FLinearColor(.91f,.8f,.52f));
     Label(FString::Printf(TEXT("%d/%d"),QueuePage+1,Pages),Position.X+Width-38,Position.Y+5,.85f);
     const float X=Position.X+(Width-332)/2,Y=Position.Y+26;
-    Button(TEXT("arrow_left"),X,Y,38,TEXT("Predosle rozkazy"),[this](){ QueuePage=FMath::Max(0,QueuePage-1); },false,QueuePage>0);
+    Button(TEXT("arrow_left"),X,Y,38,TEXT("Predošlé rozkazy"),[this](){ QueuePage=FMath::Max(0,QueuePage-1); },false,QueuePage>0);
     Buttons.Last().Id=TEXT("QueuePrevious");
     for (int32 Slot=0;Slot<5;++Slot)
     {
@@ -99,10 +99,10 @@ void AOKRTHUD::DrawOrderQueue(AOKRTGameMode* G,FVector2D Position,float Width)
         Buttons.Last().Id=FName(*FString::Printf(TEXT("QueuedOrder%d"),Index));
         Label(FString::FromInt(Index+1),X+(Slot+1)*42+24,Y+1,.7f,FLinearColor(.84f,.9f,.86f));
     }
-    Button(TEXT("arrow_right"),X+6*42,Y,38,TEXT("Dalsie rozkazy"),[this,Pages](){ QueuePage=FMath::Min(Pages-1,QueuePage+1); },false,QueuePage<Pages-1);
+    Button(TEXT("arrow_right"),X+6*42,Y,38,TEXT("Ďalšie rozkazy"),[this,Pages](){ QueuePage=FMath::Min(Pages-1,QueuePage+1); },false,QueuePage<Pages-1);
     Buttons.Last().Id=TEXT("QueueNext");
     const bool CanUndo=Unit->CanUndoLastOrder();
-    Button(TEXT("undo_2"),X+7*42,Y,38,CanUndo ? TEXT("Zrusit posledny cakajuci rozkaz (Backspace)") :
+    Button(TEXT("undo_2"),X+7*42,Y,38,CanUndo ? TEXT("Zrušiť posledný čakajúci rozkaz (Backspace)") :
         G->bTacticalPause ? TEXT("Prebiehajuci rozkaz: zastavit cez X") : TEXT("Uprava planu vyzaduje takticku pauzu"),
         [PC=CastChecked<AOKRTPlayerController>(PlayerOwner)](){ PC->UndoLastOrder(); },false,CanUndo);
     Buttons.Last().Id=TEXT("UndoOrder");

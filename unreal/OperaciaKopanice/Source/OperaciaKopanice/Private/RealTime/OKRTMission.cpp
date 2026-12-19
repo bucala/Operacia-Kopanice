@@ -3,23 +3,23 @@
 const FOKRTMission& OKMissions::Get(int32 Id)
 {
     static const FOKRTMission Missions[]={
-        {0,TEXT("01 / Zimny viadukt"),TEXT("Myjavske kopanice / sabotaz"),
-         TEXT("Ziskajte TNT, presunte oboch clenov cez most a aktivujte detonator z vychodneho brehu. Potom ustupte k vychodu. Hliadka sleduje most iba pocas kratkych zastavok."),
+        {0,TEXT("01 / Zimný viadukt"),TEXT("Myjavské kopanice / sabotáž"),
+         TEXT("Získajte TNT, presuňte oboch členov cez most a aktivujte detonátor z východného brehu. Potom ustúpte k východu. Hliadka sleduje most iba počas krátkych zastávok."),
          EOKMissionGoal::Bridge,{300,1380,100},{540,1260,0},{1440,720,0},{1620,180,0},{540,1440,0},1980,
          {
              {{660,700,100},-90,EOKGuardDuty::Patrol,{{{660,700,0},-90,12},{{840,700,0},0,2},{{840,700,0},-90,1}}},
              {{1740,1200,100},90,EOKGuardDuty::Patrol,{{{1740,1200,0},90,8},{{1740,1020,0},180,2},{{1740,1020,0},0,1}}}
          }},
-        {1,TEXT("02 / Lesny kurier"),TEXT("Biele Karpaty / prieskum"),
-         TEXT("Preniknite do zasnezeneho tabora a ziskajte dokumenty zo zasobovacej bedne. Tim musi spolocne dosiahnut severovychodny vychod. Zapadny les poskytuje obchadzku strazenej cesty."),
+        {1,TEXT("02 / Lesný kuriér"),TEXT("Biele Karpaty / prieskum"),
+         TEXT("Preniknite do zasneženého tábora a získajte dokumenty zo zásobovacej bedne. Tím musí spoločne dosiahnuť severovýchodný východ. Západný les poskytuje obchádzku stráženej cesty."),
          EOKMissionGoal::Documents,{1400,6200,100},{2100,2200,0},{2100,2200,0},{5200,900,0},{1700,5800,0},8640,
          {
              {{3500,2400,100},0,EOKGuardDuty::Patrol,{{{3500,2400,0},0,12},{{3680,2400,0},90,2},{{3680,2400,0},-90,1}}},
              {{2600,4400,100},0,EOKGuardDuty::Patrol,{{{2600,4400,0},0,12},{{2780,4400,0},90,2},{{2780,4400,0},-90,1}}},
              {{5800,5400,100},0,EOKGuardDuty::HoldPost,{{{5800,5400,0},0,12}}}
          }},
-        {2,TEXT("03 / Tiche velitelstvo"),TEXT("Kopaniciarska osada / infiltracia"),
-         TEXT("Ziskajte TNT pri juznom sklade. Priblizte sa k velitelskemu vozidlu zo zapadu a vyradte stanoviste. Hluk sabotaze prilaka hliadky; po akcii ustupte s oboma clenmi k severozapadnemu vychodu."),
+        {2,TEXT("03 / Tiché veliteľstvo"),TEXT("Kopaničiarska osada / infiltrácia"),
+         TEXT("Získajte TNT pri južnom sklade. Priblížte sa k veliteľskému vozidlu zo západu a vyraďte stanovište. Hluk sabotáže priláka hliadky; po akcii ustúpte s oboma členmi k severozápadnému východu."),
          EOKMissionGoal::CommandPost,{1400,6600,100},{1700,5900,0},{4300,2600,0},{1400,1200,0},{1700,6300,0},8640,
          {
              {{4300,3900,100},0,EOKGuardDuty::Patrol,{{{4300,3900,0},0,12},{{4480,3900,0},90,2},{{4480,3900,0},-90,1}}},

@@ -74,6 +74,7 @@ public:
     void Orbit(float Yaw,float Tilt,float Zoom=0);
     void Pan(float X,float Y);
     void FocusSelected();
+    void ResetTacticalCamera();
     void FocusObjective();
     void Restart();
     void StartMission(int32 Id);

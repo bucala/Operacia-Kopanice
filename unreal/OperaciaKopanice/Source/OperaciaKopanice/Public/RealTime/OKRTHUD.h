@@ -40,6 +40,10 @@ private:
     void DrawMenu(AOKRTGameMode* Game,float Width,float Height);
     void MenuAction(FName Id,FName IconName,const FString& Text,FVector2D Position,FVector2D Size,TFunction<void()> Action,bool Active=false);
     int32 OptionsTab=0;
+    bool bInventoryOpen=false;
+    bool bObjectiveVisible=true;
+    void Plate(float X,float Y,float Width,float Height,bool Active=false,bool Hex=false);
+    void MissionPreview(int32 Index,float X,float Y,float Width,float Height,bool Active);
     void DrawOrderQueue(AOKRTGameMode* Game,FVector2D Position,float Width);
     TWeakObjectPtr<AOKRTUnit> QueueUnit;
     int32 QueuePage=0;

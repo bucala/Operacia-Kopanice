@@ -6,6 +6,8 @@
 #include "RealTime/OKRTVisionComponent.h"
 #include "Components/SplineComponent.h"
 #include "Engine/Canvas.h"
+#include "CanvasItem.h"
+#include "RenderUtils.h"
 #include "Engine/Engine.h"
 #include "Engine/Texture2D.h"
 #include "Scalability.h"
@@ -36,13 +38,42 @@ void AOKRTHUD::Icon(FName Name,float X,float Y,float Size,FLinearColor Color)
 {
     if (auto* T=Texture(Name)) DrawTexture(T,X,Y,Size,Size,0,0,1,1,Color,BLEND_Translucent);
 }
+void AOKRTHUD::Plate(float X,float Y,float Width,float Height,bool Active,bool Hex)
+{
+    if (Width<=4 || Height<=4) return;
+    auto Shape=[&](float Inset,FLinearColor Color)
+    {
+        const float L=X+Inset,T=Y+Inset,R=X+Width-Inset,B=Y+Height-Inset;
+        const float C=FMath::Min(FMath::Min(Width-2*Inset,Height-2*Inset)*.27f,Hex ? 14.f : 8.f);
+        DrawRect(Color,L+C,T,R-L-2*C,B-T);
+        if (!Hex) DrawRect(Color,L,T+C,R-L,B-T-2*C);
+        const float MidY=(T+B)*.5f;
+        const float N=Hex ? MidY : T+C, S=Hex ? MidY : B-C;
+        auto Triangle=[&](FVector2D A,FVector2D B,FVector2D D)
+        {
+            FCanvasUVTri Tri;
+            Tri.V0_Pos=A; Tri.V1_Pos=B; Tri.V2_Pos=D;
+            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+            Tri.V0_Color=Tri.V1_Color=Tri.V2_Color=Color;
+            FCanvasTriangleItem Item(Tri,GWhiteTexture);
+            Item.BlendMode=SE_BLEND_Translucent;
+            Canvas->DrawItem(Item);
+        };
+        Triangle({L+C,T},{L,N},{L+C,N});
+        Triangle({L+C,B},{L,S},{L+C,S});
+        Triangle({R-C,T},{R,N},{R-C,N});
+        Triangle({R-C,B},{R,S},{R-C,S});
+    };
+    Shape(0,Active ? FLinearColor(.83f,.57f,.19f,.99f) : FLinearColor(.33f,.25f,.125f,.98f));
+    Shape(1.4f,Active ? FLinearColor(.126f,.091f,.035f,.99f) : FLinearColor(.009f,.010f,.012f,.97f));
+    DrawRect(FLinearColor(.73f,.52f,.22f,Active ? .24f : .07f),X+15,Y+2,FMath::Max(0.f,Width-30),1);
+}
+
 void AOKRTHUD::Button(FName Name,float X,float Y,float Size,const FString& Tip,TFunction<void()> Action,bool Active,bool Enabled)
 {
     float MX=0,MY=0;
     const bool Hover=Enabled && PlayerOwner->GetMousePosition(MX,MY) && MX>=X && MY>=Y && MX<X+Size && MY<Y+Size;
-    DrawRect(Active ? FLinearColor(.18f,.118f,.041f,.98f) : Hover ? FLinearColor(.12f,.081f,.036f,.98f) : FLinearColor(.031f,.024f,.018f,.96f),X,Y,Size,Size);
-    const FLinearColor Edge=Active ? FLinearColor(.93f,.77f,.43f) : Hover ? FLinearColor(.73f,.52f,.25f) : FLinearColor(.26f,.19f,.105f);
-    DrawRect(Edge,X,Y+Size-2,Size,2);
+    Plate(X,Y,Size,Size,Active || Hover,true);
     Icon(Name,X+9,Y+9,Size-18,!Enabled ? FLinearColor(.28f,.32f,.31f) : Active ? FLinearColor(.98f,.85f,.57f) : FLinearColor(.91f,.80f,.58f));
     Buttons.Add({FBox2D(FVector2D(X,Y),FVector2D(X+Size,Y+Size)),MoveTemp(Action),Tip});
     Buttons.Last().bEnabled=Enabled;
@@ -104,10 +135,8 @@ void AOKRTHUD::DrawHUD()
     Buttons.Reset(); Panels.Reset(); MapPanel=FBox2D(ForceInit);
     const float W=Canvas->SizeX,H=Canvas->SizeY;
     RenderSize=FVector2D(W,H);
-    if (G->bMenu || G->bWon || G->bLost) { DrawMenu(G,W,H); return; }
+    if (G->bMenu || G->bWon || G->bLost) { bInventoryOpen=false; DrawMenu(G,W,H); return; }
     const bool Compact=W<800;
-    const float Card=Compact ? 88 : 216;
-    const float S=Compact ? 38 : 44;
     FBox2D Selection;
     if (PC->GetSelectionBounds(Selection))
     {
@@ -117,64 +146,37 @@ void AOKRTHUD::DrawHUD()
         DrawLine(A.X,A.Y,B.X,A.Y,Edge,1); DrawLine(B.X,A.Y,B.X,B.Y,Edge,1);
         DrawLine(B.X,B.Y,A.X,B.Y,Edge,1); DrawLine(A.X,B.Y,A.X,A.Y,Edge,1);
     }
+    const float MapHeight=H<560 ? 111 : 144;
+    const float TeamY=16+MapHeight+45;
     for (int32 I=0;I<2;++I)
     {
-        auto* Unit=G->Party[I].Get();
-        const float X=16,Y=18+I*(Compact ? Card+58 : 122);
-        const float PanelHeight=Compact ? Card+48 : 110;
-        const float Portrait=Compact ? Card-14 : 78;
-        DrawRect(FLinearColor(.28f,.205f,.115f,.94f),X,Y,Card,PanelHeight);
-        DrawRect(FLinearColor(.019f,.015f,.012f,.96f),X+1,Y+1,Card-2,PanelHeight-2);
-        const bool Active=Unit->IsSelected() && G->ActiveMember==I;
-        DrawRect(Active ? FLinearColor(.81f,.68f,.36f) : Unit->IsSelected() ? FLinearColor(.45f,.72f,.55f) : FLinearColor(.22f,.23f,.22f),X,Y,Card,3);
-        if (auto* T=Texture(I==0 ? TEXT("Partisan") : TEXT("Officer")))
-            DrawTexture(T,X+7,Y+8,Portrait,Portrait,I==0 ? .395f : .385f,I==0 ? .077f : .032f,I==0 ? .23f : .245f,I==0 ? .265f : .25f,FLinearColor::White,BLEND_Translucent);
-        if (Unit->bInCover)
-        {
-            const float CY=Compact ? Y+Card-28 : Y+86;
-            DrawRect(FLinearColor(.035f,.12f,.07f,.95f),X+7,CY,Portrait,18);
-            Icon(TEXT("eye"),X+10,CY+1,16,FLinearColor(.6f,.9f,.7f));
-            Label(TEXT("KRYT"),X+31,CY+2,.85f,FLinearColor(.7f,.94f,.77f));
-        }
-        const float TX=Compact ? X+7 : X+96;
-        const float NameY=Compact ? Y+Card : Y+13;
-        Label(Unit->DisplayName,TX,NameY,1.1f,FLinearColor(.94f,.91f,.79f));
-        const float HealthY=Compact ? Y+Card+23 : Y+54;
-        const float HealthW=Compact ? Card-14 : Card-106;
-        DrawRect(FLinearColor(.13f,.18f,.17f),TX,HealthY,HealthW,5);
-        DrawRect(Unit->Health>35 ? FLinearColor(.39f,.72f,.56f) : FLinearColor(.88f,.36f,.28f),TX,HealthY,HealthW*Unit->Health/100,5);
-        const float StatsY=Compact ? Y+Card+29 : Y+69;
-        Icon(TEXT("circle_dot"),TX,StatsY,14,FLinearColor(.73f,.81f,.78f));
-        Label(FString::FromInt(Unit->Distractions),TX+17,StatsY,.85f);
-        Icon(TEXT("move_right"),TX+42,StatsY,14,FLinearColor(.73f,.81f,.78f));
-        Label(FString::FromInt(Unit->QueueSize()),TX+59,StatsY,.85f);
-        if (!Compact)
-        {
-            const TCHAR* Stances[]={TEXT("Chodza"),TEXT("Beh"),TEXT("Prikrceny"),TEXT("Plazenie")};
-            Label(Unit->IsAlive() ? Stances[int32(Unit->Stance)] : TEXT("Vyradeny"),TX,Y+35,.85f,FLinearColor(.64f,.76f,.71f));
-            Label(FString::Printf(TEXT("%.0f"),Unit->Health),X+Card-30,Y+36,.8f,FLinearColor(.73f,.82f,.78f));
-            if (Unit->Specialist==EOKSpecialist::Officer)
-            { Icon(TEXT("heart_pulse"),X+Card-31,StatsY,14,FLinearColor(.56f,.82f,.7f)); Label(FString::FromInt(Unit->Medkits),X+Card-16,StatsY,.85f); }
-            Label(Unit->Cooldown>0 ? FString::Printf(TEXT("%.1f s"),Unit->Cooldown) : TEXT("Pripraveny"),TX,Y+90,.8f,
-                Unit->Cooldown>0 ? FLinearColor(.94f,.77f,.43f) : FLinearColor(.60f,.74f,.68f));
-            Label(FString::FromInt(I+1),X+13,Y+89,.8f,FLinearColor(.94f,.77f,.43f));
-        }
-        const FBox2D Bounds(FVector2D(X,Y),FVector2D(X+Card,Y+PanelHeight));
-        Panels.Add(Bounds); Buttons.Add({Bounds,[PC,I](){ PC->SelectMember(I,PC->IsInputKeyDown(EKeys::LeftControl) || PC->IsInputKeyDown(EKeys::RightControl)); },
-            Unit->DisplayName+(Active ? TEXT(" (aktivna)") : TEXT(""))+(Unit->bInCover ? TEXT(" / v kryte") : TEXT(""))+
-            (Unit->Specialist==EOKSpecialist::Officer ? FString::Printf(TEXT(" / lekarnicky: %d"),Unit->Medkits) : TEXT(" / infiltrace"))});
-        if (Unit->IsSelected()) WorldRing(Unit->Feet(),42,Active ? FLinearColor(.91f,.8f,.52f,.9f) : FLinearColor(.65f,.9f,.73f,.7f));
+        auto* Member=G->Party[I].Get();
+        const float X=16,Y=TeamY+I*73;
+        const bool Active=Member->IsSelected() && G->ActiveMember==I;
+        Plate(X,Y,84,66,Active,true);
+        if (auto* Portrait=Texture(I==0 ? TEXT("Partisan") : TEXT("Officer")))
+            DrawTexture(Portrait,X+21,Y+6,42,42,I==0 ? .395f : .385f,I==0 ? .077f : .032f,
+                I==0 ? .23f : .245f,I==0 ? .265f : .25f,FLinearColor::White,BLEND_Translucent);
+        Label(FString::FromInt(I+1),X+11,Y+14,.9f,FLinearColor(.94f,.74f,.39f));
+        Label(Member->DisplayName,X+21,Y+47,.72f);
+        DrawRect(FLinearColor(.18f,.13f,.073f),X+16,Y+60,52,2);
+        DrawRect(Member->Health>35 ? FLinearColor(.92f,.65f,.26f) : FLinearColor(.88f,.28f,.22f),
+            X+16,Y+60,52*Member->Health/100,2);
+        const FBox2D Bounds({X,Y},{X+84,Y+66});
+        Panels.Add(Bounds);
+        Buttons.Add({Bounds,[PC,I](){ PC->SelectMember(I,PC->IsInputKeyDown(EKeys::LeftControl) ||
+            PC->IsInputKeyDown(EKeys::RightControl)); },Member->DisplayName});
+        if (Member->IsSelected()) WorldRing(Member->Feet(),42,FLinearColor(.91f,.8f,.52f,Active ? .9f : .60f));
     }
-    const float ObjectiveWidth=FMath::Min(320.f,W-Card-64);
-    DrawRect(FLinearColor(.019f,.015f,.012f,.96f),W-ObjectiveWidth-16,18,ObjectiveWidth,112);
-    DrawRect(FLinearColor(.8f,.68f,.4f),W-ObjectiveWidth-16,18,3,112);
-    Panels.Add(FBox2D(FVector2D(W-ObjectiveWidth-16,18),FVector2D(W-16,130)));
-    Label(G->Mission().Name,W-ObjectiveWidth-6,28,.9f,FLinearColor(.91f,.8f,.52f));
-    Button(TEXT("crosshair"),W-48,22,28,TEXT("Zamerat aktualny ciel"),[G](){ G->FocusObjective(); });
-    Buttons.Last().Id=TEXT("FocusObjective");
-    Wrap(G->Objective(),W-ObjectiveWidth-6,54,ObjectiveWidth-20,Compact ? .95f : 1.2f);
-    Label(G->bCommandMode ? TEXT("SYNCHRONIZOVANY PLAN") : G->ActiveSyncBatch ? TEXT("TIM / SYNCHRONIZACIA") : G->bTacticalPause ? TEXT("TAKTICKA PAUZA") : TEXT("REALNY CAS"),W-ObjectiveWidth-6,106,.9f,
-        G->bTacticalPause ? FLinearColor(.91f,.8f,.52f) : FLinearColor(.55f,.83f,.65f));
+    const float ObjectiveX=FMath::Max(210.f,(W-456)/2);
+    const float ObjectiveWidth=FMath::Min(456.f,W-ObjectiveX-16);
+    if (bObjectiveVisible)
+    {
+        Plate(ObjectiveX,16,ObjectiveWidth,65,true,true);
+        Label(G->Mission().Name,ObjectiveX+16,23,.82f,FLinearColor(.92f,.74f,.39f));
+        Wrap(G->Objective(),ObjectiveX+16,42,ObjectiveWidth-35,Compact ? .81f : 1.f);
+        Panels.Add(FBox2D({ObjectiveX,16},{ObjectiveX+ObjectiveWidth,81}));
+    }
     for (AOKRTUnit* Enemy:G->Enemies)
     {
         if (Enemy->bUnconscious)
@@ -253,7 +255,7 @@ void AOKRTHUD::DrawHUD()
     }
     const FVector Points[]={G->TNTLocation,G->DetonatorLocation,G->ExitLocation,G->HideLocation};
     const TCHAR* Names[]={G->Mission().Goal==EOKMissionGoal::Documents ? TEXT("Dokumenty") : TEXT("TNT"),
-        G->Mission().Goal==EOKMissionGoal::CommandPost ? TEXT("Velitelstvo") : TEXT("Detonator"),TEXT("Vychod"),TEXT("Ukryt")};
+        G->Mission().Goal==EOKMissionGoal::CommandPost ? TEXT("Veliteľstvo") : TEXT("Detonátor"),TEXT("Východ"),TEXT("Úkryt")};
     for (int32 I=0;I<4;++I)
     {
         if (!G->bObjectiveMarkers || (I==0 && (G->bHasTNT || G->bObjectiveComplete)) ||
@@ -262,86 +264,127 @@ void AOKRTHUD::DrawHUD()
         if (PC->ProjectWorldLocationToScreen(Points[I]+FVector(0,0,65),P))
         {
             const float Marker=Compact ? 12 : 20;
-            Icon(TEXT("hand"),P.X-Marker/2,P.Y-Marker/2,Marker,FLinearColor(.94f,.84f,.54f));
-            if (!Compact) Label(Names[I],P.X+12,P.Y-5,.85f);
+            Icon(TEXT("crosshair"),P.X-Marker/2,P.Y-Marker/2,Marker,FLinearColor(.94f,.84f,.54f));
+            const FBox2D MarkerLabel({P.X-46,P.Y+12},{P.X+46,P.Y+31});
+            if (!Compact && !Panels.ContainsByPredicate([&MarkerLabel](const FBox2D& B){return B.Intersect(MarkerLabel);}))
+            {
+                Plate(P.X-46,P.Y+12,92,19,false,true);
+                Label(Names[I],P.X-34,P.Y+15,.76f,FLinearColor(.94f,.84f,.54f));
+            }
         }
     }
     DrawDrafts(G);
     DrawTacticalMap(G,W,H);
-    const float X=W-16-7*(S+4),Y=H-16-3*(S+4);
-    const float SkillsY=Y-S-4;
-    DrawRect(FLinearColor(.58f,.40f,.17f,.9f),X-6,SkillsY-8,7*(S+4)+8,1);
+    const float Slot=Compact ? 44 : 52;
+    const float Gap=5;
+    const float Y=H-16-Slot;
+    const float X=(W-(5*Slot+4*Gap))/2;
     auto* Unit=G->Party[G->ActiveMember].Get();
-    DrawRect(FLinearColor(.017f,.012f,.009f,.90f),X-6,SkillsY-6,7*(S+4)+8,H-SkillsY-4);
-    Panels.Add(FBox2D(FVector2D(X-6,SkillsY-6),FVector2D(W-12,H-10)));
-    Button(TEXT("hand_fist"),X,SkillsY,S,TEXT("Omracit zozadu (K)"),[PC](){ PC->Arm(EOKOrder::Knockout); },PC->bArmed && PC->ArmedOrder==EOKOrder::Knockout,!Unit->CarriedBody.IsValid());
-    Buttons.Last().Id=TEXT("Knockout");
-    Button(TEXT("link"),X+S+4,SkillsY,S,TEXT("Zviazat omracenu hliadku (G)"),[PC](){ PC->Arm(EOKOrder::Bind); },PC->bArmed && PC->ArmedOrder==EOKOrder::Bind,!Unit->CarriedBody.IsValid());
-    Buttons.Last().Id=TEXT("Bind");
-    Button(TEXT("volume_2"),X+2*(S+4),SkillsY,S,TEXT("Piskanie / partizan (Y)"),[PC](){ PC->Whistle(); },false,
-        Unit->Specialist==EOKSpecialist::Partisan && !Unit->CarriedBody.IsValid());
-    Buttons.Last().Id=TEXT("Whistle");
-    Button(G->bTacticalPause ? TEXT("play") : TEXT("pause"),X,Y,S,G->bTacticalPause ? TEXT("Pokracovat (Space)") : TEXT("Takticka pauza (Space)"),[G](){ G->TogglePause(); },G->bTacticalPause);
-    Button(TEXT("swords"),X+(S+4),Y,S,TEXT("Smrtelny tichy utok (T)"),[PC](){ PC->Arm(EOKOrder::Takedown); },PC->bArmed && PC->ArmedOrder==EOKOrder::Takedown,!Unit->CarriedBody.IsValid());
-    Button(TEXT("circle_dot"),X+2*(S+4),Y,S,TEXT("Hodit kamen (F)"),[PC](){ PC->Arm(EOKOrder::Distract); },PC->bArmed && PC->ArmedOrder==EOKOrder::Distract,
-        Unit->Distractions>0 && !Unit->CarriedBody.IsValid());
-    Button(TEXT("hand"),X+3*(S+4),Y,S,TEXT("Interakcia (E)"),[PC](){ PC->Arm(EOKOrder::Interact); },PC->bArmed && PC->ArmedOrder==EOKOrder::Interact);
-    Button(TEXT("backpack"),X+4*(S+4),Y,S,TEXT("Preniest / polozit telo (B)"),[PC](){ PC->Arm(EOKOrder::Carry); });
-    Button(TEXT("eye"),X+5*(S+4),Y,S,TEXT("Zorné polia hliadok. V pruhovanej zóne pomáha plazenie."),[G](){ G->ToggleCones(); },G->bCones);
-    Button(TEXT("menu"),X+6*(S+4),Y,S,TEXT("Menu (Esc)"),[G](){ G->ToggleMenu(); });
-    const FName StanceIcons[]={TEXT("footprints"),TEXT("move_right"),TEXT("chevron_down"),TEXT("minus")};
-    const TCHAR* StanceNames[]={TEXT("Chodza (W)"),TEXT("Beh (R)"),TEXT("Prikrcenie (C)"),TEXT("Plazenie (V)")};
-    for (int32 I=0;I<4;++I)
-        Button(StanceIcons[I],X+I*(S+4),Y+S+4,S,StanceNames[I],[PC,I](){ PC->SetPartyStance(static_cast<EOKStance>(I)); },static_cast<int32>(Unit->Stance)==I,I!=1 || !Unit->CarriedBody.IsValid());
-    Button(TEXT("rotate_ccw"),X+4*(S+4),Y+S+4,S,TEXT("Otocit kameru"),[G](){ G->Orbit(G->bSteppedCamera ? -45 : -8,0); });
-    Button(TEXT("rotate_cw"),X+5*(S+4),Y+S+4,S,TEXT("Otocit kameru"),[G](){ G->Orbit(G->bSteppedCamera ? 45 : 8,0); });
-    Button(TEXT("minus"),X+6*(S+4),Y+S+4,S,TEXT("Zrusit prikazy (X)"),[G,PC](){ PC->bArmed=false; if (G->bCommandMode) G->CancelPlan(); else for (AOKRTUnit* U:G->Party) if (U->IsSelected()) U->CancelOrders(); });
-    const float Third=Y+2*(S+4);
-    Button(TEXT("layers"),X,Third,S,TEXT("Synchronizovany plan (Z)"),[G,PC](){ PC->bArmed=false; G->ToggleCommandMode(); },G->bCommandMode,!G->ActiveSyncBatch);
-    Buttons.Last().Id=TEXT("CommandMode");
-    Button(TEXT("check"),X+(S+4),Third,S,TEXT("Vykonat plan (Enter)"),[G](){ G->ExecutePlan(); },false,G->bCommandMode);
-    Buttons.Last().Id=TEXT("ExecutePlan");
-    Button(TEXT("x"),X+2*(S+4),Third,S,TEXT("Zrusit synchronizaciu"),[G](){ if (G->bCommandMode) G->CancelPlan(); else G->CancelSync(G->ActiveSyncBatch); },false,G->bCommandMode || G->ActiveSyncBatch!=0);
-    Buttons.Last().Id=TEXT("CancelPlan");
-    Button(TEXT("heart_pulse"),X+3*(S+4),Third,S,TEXT("Osetrenie / dostojnik (H)"),[PC](){ PC->Arm(EOKOrder::Heal); },PC->bArmed && PC->ArmedOrder==EOKOrder::Heal,Unit->Specialist==EOKSpecialist::Officer && Unit->Medkits>0);
-    Buttons.Last().Id=TEXT("Heal");
-    Button(TEXT("save"),X+4*(S+4),Third,S,TEXT("Rychle ulozenie (F5)"),[G](){ G->QuickSave(); });
-    Buttons.Last().Id=TEXT("QuickSave");
-    Button(TEXT("folder_open"),X+5*(S+4),Third,S,TEXT("Obnovit misiu (F9)"),[G](){ G->QuickLoad(); },false,G->HasQuickSave());
-    Buttons.Last().Id=TEXT("QuickLoad");
-    Button(TEXT("map"),X+6*(S+4),Third,S,TEXT("Takticka mapa"),[this](){ bMapVisible=!bMapVisible; },bMapVisible,W>=800 && H>=650);
-    Buttons.Last().Id=TEXT("TacticalMap");
-    const float MessageW=Compact ? W-32 : FMath::Min(490.f,X-32);
-    const float MessageY=Compact ? SkillsY-52 : H-68;
-    DrawRect(FLinearColor(.022f,.016f,.012f,.82f),16,MessageY,MessageW,44);
-    Panels.Add(FBox2D(FVector2D(16,MessageY),FVector2D(16+MessageW,MessageY+44)));
-    const bool RejectedTarget=G->CommandFeedbackOpacity()>0 && G->CommandFeedback.Accepted==0;
-    const TCHAR* TargetPrompt=TEXT("Odlákanie  ·  vyber miesto");
+    const bool bPartisan=Unit->Specialist==EOKSpecialist::Partisan;
+    const bool bFreeHands=!Unit->CarriedBody.IsValid();
+    auto Action=[&](int32 Index,FName Id,FName Image,const TCHAR* Key,const TCHAR* Tip,TFunction<void()> Callback,bool Active=false,bool Enabled=true)
+    {
+        const float At=X+Index*(Slot+Gap);
+        Button(Image,At,Y,Slot,Tip,MoveTemp(Callback),Active,Enabled);
+        Buttons.Last().Id=Id;
+        Label(Key,At+Slot*.65f,Y+3,.72f,FLinearColor(.98f,.80f,.43f));
+    };
+    Action(0,TEXT("Knockout"),TEXT("hand_fist"),TEXT("K"),TEXT("Omráčiť hliadku (K)"),[PC](){ PC->Arm(EOKOrder::Knockout); },
+        PC->bArmed && PC->ArmedOrder==EOKOrder::Knockout,bFreeHands);
+    const FName Stances[]={TEXT("footprints"),TEXT("move_right"),TEXT("chevron_down"),TEXT("minus")};
+    const TCHAR* Keys[]={TEXT("W"),TEXT("R"),TEXT("C"),TEXT("V")};
+    const int32 Stance=int32(Unit->Stance);
+    Action(1,TEXT("Stance"),Stances[Stance],Keys[Stance],TEXT("Zmeniť postoj (W / R / C / V)"),[PC,Stance,bFreeHands]()
+    {
+        const int32 Next=(Stance+1)%4;
+        PC->SetPartyStance(static_cast<EOKStance>(!bFreeHands && Next==1 ? 2 : Next));
+    });
+    Action(2,bPartisan ? FName(TEXT("Whistle")) : FName(TEXT("Heal")),bPartisan ? FName(TEXT("volume_2")) : FName(TEXT("heart_pulse")),
+        bPartisan ? TEXT("Y") : TEXT("H"),bPartisan ? TEXT("Pískať (Y)") : TEXT("Ošetriť spojenca (H)"),
+        [PC,bPartisan](){ if (bPartisan) PC->Whistle(); else PC->Arm(EOKOrder::Heal); },
+        PC->bArmed && PC->ArmedOrder==EOKOrder::Heal,bFreeHands && (bPartisan || Unit->Medkits>0));
+    if (!bPartisan) Label(FString::FromInt(Unit->Medkits),X+2*(Slot+Gap)+9,Y+Slot-15,.73f);
+    Action(3,TEXT("Recon"),TEXT("eye"),TEXT(""),TEXT("Prepínať zorné polia hliadok"),[G](){ G->ToggleCones(); },G->bCones);
+    Action(4,TEXT("Interact"),TEXT("hand"),TEXT("E"),TEXT("Interakcia (E)"),[PC](){ PC->Arm(EOKOrder::Interact); },
+        PC->bArmed && PC->ArmedOrder==EOKOrder::Interact);
+
+    Button(G->bTacticalPause ? TEXT("play") : TEXT("pause"),W-82,87,31,
+        G->bTacticalPause ? TEXT("Pokračovať (medzerník)") : TEXT("Taktická pauza (medzerník)"),
+        [G](){ G->TogglePause(); },G->bTacticalPause);
+    Button(TEXT("menu"),W-47,87,31,TEXT("Menu (Esc)"),[G](){ G->ToggleMenu(); });
+    const float PackX=W-16-Slot;
+    Button(TEXT("backpack"),PackX,Y,Slot,TEXT("Inventár a ďalšie akcie"),[this,PC](){ bInventoryOpen=!bInventoryOpen; if (bInventoryOpen) PC->bArmed=false; },bInventoryOpen);
+    Buttons.Last().Id=TEXT("Inventory");
+    if (bInventoryOpen)
+    {
+        const float PX=W-201, PY=Y-150;
+        Plate(PX,PY,185,142,true);
+        Panels.Add(FBox2D({PX,PY},{PX+185,PY+142}));
+        Label(TEXT("INVENTÁR"),PX+12,PY+9,.91f,FLinearColor(.93f,.74f,.39f));
+        Label(FString::Printf(TEXT("Kamene   %d"),Unit->Distractions),PX+12,PY+32,.84f);
+        Label(FString::Printf(TEXT("TNT   %s"),G->bHasTNT && !G->bObjectiveComplete ? TEXT("získané") : TEXT("—")),PX+12,PY+51,.84f);
+        Label(FString::Printf(TEXT("Dokumenty   %s"),G->Mission().Goal==EOKMissionGoal::Documents && G->bObjectiveComplete ?
+            TEXT("získané") : TEXT("—")),PX+12,PY+69,.84f);
+        Button(TEXT("circle_dot"),PX+10,PY+97,35,TEXT("Hodiť kameň (F)"),[PC,this](){ bInventoryOpen=false; PC->Arm(EOKOrder::Distract); },
+            false,bFreeHands && Unit->Distractions>0);
+        Button(TEXT("link"),PX+53,PY+97,35,TEXT("Zviazať hliadku (G)"),[PC,this](){ bInventoryOpen=false; PC->Arm(EOKOrder::Bind); },false,bFreeHands);
+        Buttons.Last().Id=TEXT("Bind");
+        Button(TEXT("backpack"),PX+96,PY+97,35,TEXT("Preniesť alebo položiť telo (B)"),[PC,this](){ bInventoryOpen=false; PC->Arm(EOKOrder::Carry); });
+        Button(TEXT("swords"),PX+139,PY+97,35,TEXT("Tichý útok (T)"),[PC,this](){ bInventoryOpen=false; PC->Arm(EOKOrder::Takedown); },false,bFreeHands);
+    }
+    const float ActiveW=Compact ? 104 : 204;
+    Plate(16,Y-3,ActiveW,Slot+3,true);
+    if (auto* Portrait=Texture(bPartisan ? TEXT("Partisan") : TEXT("Officer")))
+        DrawTexture(Portrait,22,Y+3,Slot-7,Slot-9,bPartisan ? .395f : .385f,bPartisan ? .077f : .032f,
+            bPartisan ? .23f : .245f,bPartisan ? .265f : .25f,FLinearColor::White,BLEND_Translucent);
+    const float StatsX=16+Slot, HealthWidth=ActiveW-Slot-8;
+    Label(Compact ? TEXT("HP") : Unit->DisplayName,StatsX,Y+6,.86f);
+    Label(FString::Printf(TEXT("%s%.0f"),Compact ? TEXT("") : TEXT("HP  "),Unit->Health),StatsX,Y+21,.78f);
+    DrawRect(FLinearColor(.23f,.16f,.08f),StatsX,Y+Slot-9,HealthWidth,4);
+    DrawRect(Unit->Health>35 ? FLinearColor(.91f,.67f,.25f) : FLinearColor(.89f,.33f,.25f),
+        StatsX,Y+Slot-9,HealthWidth*Unit->Health/100,4);
+    Panels.Add(FBox2D({16,Y-3},{16+ActiveW,Y+Slot}));
+
+    const float Width=FMath::Min(348.f,W-32);
+    const float QueueX=(W-Width)/2, QueueY=Y-77;
+    if (!bInventoryOpen) DrawOrderQueue(G,{QueueX,QueueY},Width);
+    if (!bInventoryOpen && !G->bCommandMode && !G->ActiveSyncBatch)
+    {
+        Button(TEXT("layers"),PackX-41,Y+Slot-36,36,TEXT("Synchronizovaný plán (Z)"),
+            [G,PC](){ PC->bArmed=false; G->ToggleCommandMode(); });
+        Buttons.Last().Id=TEXT("CommandMode");
+        Label(TEXT("Z"),PackX-18,Y+Slot-34,.68f,FLinearColor(.98f,.80f,.43f));
+    }
+    if (!bInventoryOpen && (G->bCommandMode || G->ActiveSyncBatch))
+    {
+        Button(TEXT("check"),QueueX+Width-36,QueueY-82,34,TEXT("Vykonať plán (Enter)"),[G](){ G->ExecutePlan(); },false,G->bCommandMode);
+        Buttons.Last().Id=TEXT("ExecutePlan");
+        Button(TEXT("x"),QueueX+Width-75,QueueY-82,34,TEXT("Zrušiť plán (Esc)"),
+            [G](){ if(G->bCommandMode) G->CancelPlan(); else G->CancelSync(G->ActiveSyncBatch); });
+    }
+    const bool Rejected=G->CommandFeedbackOpacity()>0 && G->CommandFeedback.Accepted==0;
+    const TCHAR* Prompt=TEXT("Vyber miesto");
     switch (PC->ArmedOrder)
     {
-    case EOKOrder::Takedown: TargetPrompt=TEXT("Tichý útok  ·  vyber hliadku"); break;
-    case EOKOrder::Knockout: TargetPrompt=TEXT("Omráčenie  ·  vyber hliadku"); break;
-    case EOKOrder::Bind: TargetPrompt=TEXT("Zviazanie  ·  vyber omráčenú hliadku"); break;
-    case EOKOrder::Carry: TargetPrompt=TEXT("Prenášanie  ·  vyber telo"); break;
-    case EOKOrder::Interact: TargetPrompt=TEXT("Interakcia  ·  vyber objekt"); break;
-    case EOKOrder::Heal: TargetPrompt=TEXT("Ošetrenie  ·  vyber spojenca"); break;
+    case EOKOrder::Heal: Prompt=TEXT("Vyber zraneného spojenca"); break;
+    case EOKOrder::Bind: Prompt=TEXT("Vyber omráčenú hliadku"); break;
+    case EOKOrder::Takedown: case EOKOrder::Knockout: Prompt=TEXT("Vyber hliadku"); break;
+    case EOKOrder::Carry: Prompt=TEXT("Vyber telo"); break;
+    case EOKOrder::Interact: Prompt=TEXT("Vyber objekt"); break;
     default: break;
     }
-    const FString Feedback=PC->bArmed && !RejectedTarget ? TEXT("Vyber cieľ vo svete. Esc alebo pravé tlačidlo zruší výber.") : G->Message;
-    Wrap(Unit->Cooldown>0 ? FString::Printf(TEXT("%s | %.1fs"),*Feedback,Unit->Cooldown) : Feedback,24,MessageY+10,MessageW-16,.95f);
-    const float QueueY=(Compact ? MessageY : SkillsY)-78;
-    DrawOrderQueue(G,FVector2D(Compact ? 16 : X,QueueY),Compact ? W-32 : 7*(S+4)-4);
-    if (PC->bArmed)
+    const FString Toast=PC->bArmed && !Rejected ? FString(Prompt) : G->Message;
+    if (!bInventoryOpen && (!Toast.IsEmpty() || PC->bArmed))
     {
-        const float PromptX=Compact ? 16 : X;
-        const float PromptWidth=Compact ? W-32 : 7*(S+4)-4;
-        const float PromptY=QueueY-32;
-        DrawRect(FLinearColor(.15f,.093f,.027f,.98f),PromptX,PromptY,PromptWidth,26);
-        DrawRect(FLinearColor(.93f,.77f,.43f),PromptX,PromptY,3,26);
-        Label(TargetPrompt,PromptX+10,PromptY+5,.88f,FLinearColor(.98f,.85f,.57f));
-        Button(TEXT("x"),PromptX+PromptWidth-26,PromptY,26,TEXT("Zrušiť výber cieľa (Esc)"),[PC](){ PC->bArmed=false; });
-        Buttons.Last().Id=TEXT("CancelTarget");
-        Panels.Add(FBox2D(FVector2D(PromptX,PromptY),FVector2D(PromptX+PromptWidth,PromptY+26)));
+        const float TW=FMath::Min(340.f, W*.61f), TX=(W-TW)/2, TY=QueueY-45;
+        Plate(TX,TY,TW,38,PC->bArmed);
+        Wrap(Toast,TX+12,TY+6,TW-(PC->bArmed ? 52 : 24),.83f);
+        if (PC->bArmed)
+        {
+            Button(TEXT("x"),TX+TW-36,TY+3,31,TEXT("Zrušiť výber cieľa (Esc)"),[PC](){ PC->bArmed=false; });
+            Buttons.Last().Id=TEXT("CancelTarget");
+        }
+        Panels.Add(FBox2D({TX,TY},{TX+TW,TY+38}));
     }
     DrawCommandFeedback();
     DrawPartyMarkers();

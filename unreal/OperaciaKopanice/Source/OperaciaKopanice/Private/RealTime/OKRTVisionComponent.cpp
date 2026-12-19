@@ -68,7 +68,7 @@ void UOKRTVisionComponent::Refresh()
         Material->SetScalarParameterValue(TEXT("NearCm"),NearRange);
         Material->SetScalarParameterValue(TEXT("NearCos"),FMath::Cos(FMath::DegreesToRadians(PrimaryHalfAngle)));
         const auto* AI=Cast<AOKRTGuardController>(Unit->GetController());
-        FLinearColor Tint(.20f,.57f,.38f);
+        FLinearColor Tint(.10f,.79f,.40f);
         if (AI && AI->AlertState==EOKAlert::Combat) Tint=FLinearColor(.95f,.10f,.07f);
         else if (AI && (AI->AlertState==EOKAlert::Investigate || AI->Suspicion>.05f)) Tint=FLinearColor(.98f,.54f,.08f);
         Material->SetVectorParameterValue(TEXT("GuardTint"),Tint);

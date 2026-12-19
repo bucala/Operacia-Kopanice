@@ -76,10 +76,20 @@ void AOKRTGameMode::NonlethalSmokeTick()
     {
         if (Now-StageStarted<.5) return;
         FVector2D Center;
+        Require(HUD->FindButton(TEXT("Inventory"),Center) && HUD->Click(Center),TEXT("inventory opens from the action bar"));
+        if (SmokeStage>=0) SmokeStage=10;
+        return;
+    }
+    case 10:
+    {
+        FVector2D Center;
         Require(HUD->ValidateLayout() && HUD->FindButton(TEXT("Knockout"),Center) && HUD->FindButton(TEXT("Bind"),Center),
             TEXT("nonlethal HUD controls fit and remain actionable"));
         FScreenshotRequest::RequestScreenshot(TEXT("OKRT_NonlethalPlan.png"),false,false);
-        Next(); break;
+        if (SmokeStage<0) return;
+        Require(HUD->FindButton(TEXT("Inventory"),Center) && HUD->Click(Center),TEXT("inventory closes from the action bar"));
+        if (SmokeStage>=0) { SmokeStage=2; StageStarted=Now; }
+        break;
     }
     case 2:
     {

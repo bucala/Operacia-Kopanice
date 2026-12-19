@@ -8,13 +8,23 @@
 
 void AOKRTHUD::DrawTacticalMap(AOKRTGameMode* G,float W,float H)
 {
-    if (!bMapVisible || W<800 || H<650) return;
-    const FVector2D P(W-236,148),Size(220,184);
-    MapPanel=FBox2D(P+FVector2D(8,26),P+Size-FVector2D(8,8));
-    Panels.Add(FBox2D(P,P+Size));
-    DrawRect(FLinearColor(.019f,.015f,.012f,.95f),P.X,P.Y,Size.X,Size.Y);
-    Label(TEXT("TAKTICKA MAPA"),P.X+9,P.Y+6,.85f,FLinearColor(.91f,.8f,.52f));
-    DrawRect(FLinearColor(.16f,.135f,.098f,.94f),MapPanel.Min.X,MapPanel.Min.Y,MapPanel.GetSize().X,MapPanel.GetSize().Y);
+    const FVector2D P(16,16),Size(W<800 ? 158 : 184,H<560 ? 111 : 144);
+    if (bMapVisible)
+    {
+        MapPanel=FBox2D(P+FVector2D(8,24),P+Size-FVector2D(8,7));
+        Panels.Add(FBox2D(P,P+Size));
+        Plate(P.X,P.Y,Size.X,Size.Y);
+        Label(TEXT("TAKTICKÁ MAPA"),P.X+11,P.Y+5,.81f,FLinearColor(.91f,.8f,.52f));
+    }
+    const float Y=P.Y+Size.Y+3;
+    Button(TEXT("map"),16,Y,31,TEXT("Zobraziť alebo skryť mapu"),[this](){ bMapVisible=!bMapVisible; },bMapVisible);
+    Button(TEXT("eye"),49,Y,31,TEXT("Zorné polia hliadok"),[G](){ G->ToggleCones(); },G->bCones);
+    Button(TEXT("crosshair"),82,Y,31,TEXT("Zamerať cieľ misie"),[G](){ G->FocusObjective(); });
+    Buttons.Last().Id=TEXT("FocusObjective");
+    Button(TEXT("grid_2x2"),115,Y,31,TEXT("Zobraziť alebo skryť úlohu"),[this](){ bObjectiveVisible=!bObjectiveVisible; },bObjectiveVisible);
+    Button(TEXT("rotate_ccw"),148,Y,31,TEXT("Obnoviť pohľad na tím"),[G](){ G->ResetTacticalCamera(); });
+    if (!bMapVisible) return;
+    DrawRect(FLinearColor(.085f,.078f,.062f,.94f),MapPanel.Min.X,MapPanel.Min.Y,MapPanel.GetSize().X,MapPanel.GetSize().Y);
     const auto Bounds=G->TacticalBounds();
     auto Project=[&](FVector2D World)
     {

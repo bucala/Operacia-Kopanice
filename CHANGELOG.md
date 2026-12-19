@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Operations and tactical HUD redesign
+
+- Add mission thumbnails, an objectives card and visible campaign completion to the operations screen.
+- Move the minimap and roster to the left. Add a five-slot action strip, a collapsible inventory and compact order feedback.
+- Use chamfered and hexagonal controls in black and brass, a clean Slovak wordmark and higher contrast patrol cones.
+
 ### Black and gold interface
 
 - Add the repository's Operacia Kopanice logo to the native menu.

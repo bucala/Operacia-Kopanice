@@ -10,7 +10,7 @@ public class OperaciaKopanice : ModuleRules
 		PublicDependencyModuleNames.AddRange(new[]
 		{
 			"Core",
-			"CoreUObject",
+			"CoreUObject", "RenderCore",
 			"Engine",
 			"InputCore",
 			"AIModule",

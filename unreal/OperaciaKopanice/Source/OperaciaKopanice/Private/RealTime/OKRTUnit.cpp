@@ -53,7 +53,7 @@ void AOKRTUnit::Initialize(bool Guard,bool Officer)
     bEnemy=Guard;
     Specialist=Officer ? EOKSpecialist::Officer : EOKSpecialist::Partisan;
     Medkits=!Guard && Officer ? 2 : 0;
-    DisplayName=Guard ? TEXT("Hliadka") : Officer ? TEXT("Dostojnik") : TEXT("Partizan");
+    DisplayName=Guard ? TEXT("Hliadka") : Officer ? TEXT("Dôstojník") : TEXT("Partizán");
     const TCHAR* Path=Officer ? TEXT("/Game/Kopanice/Supplied/Officer/SM_OK_Officer.SM_OK_Officer") :
         TEXT("/Game/Kopanice/Supplied/Partisan/SM_OK_Partisan.SM_OK_Partisan");
     Visual->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Path));

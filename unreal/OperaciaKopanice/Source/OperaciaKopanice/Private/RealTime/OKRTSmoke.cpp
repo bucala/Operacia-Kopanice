@@ -365,14 +365,14 @@ void AOKRTGameMode::SmokeTick()
             Require(!bBridgeDestroyed && NoisePulses.Num()==Pulses &&
                 HasCompletePath(FVector(720,720,0),DetonatorLocation),
                 TEXT("sabotage cannot strand a teammate on the west bank or emit an explosion"));
-            Require(Objective()==TEXT("Prejdite most: 1/2 v bezpeci"),TEXT("objective reports partial party crossing"));
+            Require(Objective()==TEXT("Prejdite most: 1/2 v bezpečí"),TEXT("objective reports partial party crossing"));
             const float Radius=Party[1]->GetCapsuleComponent()->GetScaledCapsuleRadius();
             Party[1]->SetActorLocation(FVector(BridgeFloor->Bounds.GetBox().Max.X+Radius-1,720,Saved.GetLocation().Z));
             Interact(Party[0]);
             Require(!bBridgeDestroyed && NoisePulses.Num()==Pulses,
                 TEXT("sabotage waits until the entire teammate capsule clears the span"));
             Party[1]->SetActorTransform(Saved);
-            Require(Objective()==TEXT("Aktivujte detonator"),TEXT("detonator objective unlocks when both members are safe"));
+            Require(Objective()==TEXT("Aktivujte detonátor"),TEXT("detonator objective unlocks when both members are safe"));
         }
         Order(Party[0],EOKOrder::Interact); Next(); break;
     case 9:
