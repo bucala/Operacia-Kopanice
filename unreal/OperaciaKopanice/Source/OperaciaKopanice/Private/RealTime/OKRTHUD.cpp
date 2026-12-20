@@ -84,6 +84,13 @@ bool AOKRTHUD::OverUI(FVector2D Point) const
     for (const auto& B:Buttons) if (B.Bounds.IsInsideOrOn(Point)) return true;
     return false;
 }
+bool AOKRTHUD::CloseInventory()
+{
+    const bool bWasOpen=bInventoryOpen;
+    bInventoryOpen=false;
+    return bWasOpen;
+}
+
 bool AOKRTHUD::Click(FVector2D Point)
 {
     // Copy the callback: restarting can invalidate HUD state on the following frame.
@@ -308,7 +315,7 @@ void AOKRTHUD::DrawHUD()
         [PC,bPartisan](){ if (bPartisan) PC->Whistle(); else PC->Arm(EOKOrder::Heal); },
         PC->bArmed && PC->ArmedOrder==EOKOrder::Heal,bFreeHands && (bPartisan || Unit->Medkits>0));
     if (!bPartisan) Label(FString::FromInt(Unit->Medkits),X+2*(Slot+Gap)+9,Y+Slot-15,.73f);
-    Action(3,TEXT("Recon"),TEXT("eye"),TEXT(""),TEXT("Prepínať zorné polia hliadok"),[G](){ G->ToggleCones(); },G->bCones);
+    Action(3,TEXT("Recon"),TEXT("eye"),TEXT("O"),TEXT("Prepínať zorné polia hliadok (O)"),[G](){ G->ToggleCones(); },G->bCones);
     Action(4,TEXT("Interact"),TEXT("hand"),TEXT("E"),TEXT("Interakcia (E)"),[PC](){ PC->Arm(EOKOrder::Interact); },
         PC->bArmed && PC->ArmedOrder==EOKOrder::Interact);
 
@@ -316,6 +323,21 @@ void AOKRTHUD::DrawHUD()
         G->bTacticalPause ? TEXT("Pokračovať (medzerník)") : TEXT("Taktická pauza (medzerník)"),
         [G](){ G->TogglePause(); },G->bTacticalPause);
     Button(TEXT("menu"),W-47,87,31,TEXT("Menu (Esc)"),[G](){ G->ToggleMenu(); });
+    if (!bInventoryOpen)
+    {
+        const float CameraX=W-47;
+        auto CameraButton=[&](FName Id,FName Image,float AtY,const TCHAR* Tip,TFunction<void()> Action)
+        {
+            Button(Image,CameraX,AtY,31,Tip,MoveTemp(Action));
+            Buttons.Last().Id=Id;
+        };
+        CameraButton(TEXT("CameraZoomIn"),TEXT("zoom_in"),127,TEXT("Priblížiť kameru"),[G](){ G->Orbit(0,0,-250); });
+        CameraButton(TEXT("CameraZoomOut"),TEXT("zoom_out"),162,TEXT("Oddialiť kameru"),[G](){ G->Orbit(0,0,250); });
+        CameraButton(TEXT("CameraLeft"),TEXT("rotate_ccw"),197,TEXT("Otočiť kameru doľava (Q)"),
+            [G](){ G->Orbit(G->bSteppedCamera ? -45 : -8,0); });
+        CameraButton(TEXT("CameraRight"),TEXT("rotate_cw"),232,TEXT("Otočiť kameru doprava (])"),
+            [G](){ G->Orbit(G->bSteppedCamera ? 45 : 8,0); });
+    }
     const float PackX=W-16-Slot;
     Button(TEXT("backpack"),PackX,Y,Slot,TEXT("Inventár a ďalšie akcie"),[this,PC](){ bInventoryOpen=!bInventoryOpen; if (bInventoryOpen) PC->bArmed=false; },bInventoryOpen);
     Buttons.Last().Id=TEXT("Inventory");
@@ -325,6 +347,8 @@ void AOKRTHUD::DrawHUD()
         Plate(PX,PY,185,142,true);
         Panels.Add(FBox2D({PX,PY},{PX+185,PY+142}));
         Label(TEXT("INVENTÁR"),PX+12,PY+9,.91f,FLinearColor(.93f,.74f,.39f));
+        Button(TEXT("x"),PX+150,PY+6,27,TEXT("Zavrieť inventár (Esc)"),[this](){ CloseInventory(); });
+        Buttons.Last().Id=TEXT("CloseInventory");
         Label(FString::Printf(TEXT("Kamene   %d"),Unit->Distractions),PX+12,PY+32,.84f);
         Label(FString::Printf(TEXT("TNT   %s"),G->bHasTNT && !G->bObjectiveComplete ? TEXT("získané") : TEXT("—")),PX+12,PY+51,.84f);
         Label(FString::Printf(TEXT("Dokumenty   %s"),G->Mission().Goal==EOKMissionGoal::Documents && G->bObjectiveComplete ?

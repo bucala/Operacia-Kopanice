@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Tactical camera and inventory
+
+- Add on-screen zoom and rotation while retaining the existing camera shortcuts.
+- Show the recon shortcut on the action strip and allow Escape or a close button to dismiss inventory.
+- Keep gameplay camera shortcuts inactive while menus are open.
+
 ### Menu shortcuts and return focus
 
 - Open the controls guide through F1 or a dedicated menu entry.

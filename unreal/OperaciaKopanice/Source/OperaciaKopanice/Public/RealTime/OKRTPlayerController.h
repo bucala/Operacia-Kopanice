@@ -43,6 +43,7 @@ private:
     void NextUnit();
     void PreviousMenuItem();
     void ShowControls();
+    void ToggleRecon();
     void MoveMenuFocus(FVector2D Direction);
     void Walk(); void Run(); void Crouch(); void Prone();
     void Takedown(); void Throw(); void Carry(); void Heal();

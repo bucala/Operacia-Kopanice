@@ -244,11 +244,11 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
         if (OptionsTab==3)
         {
             const TCHAR* Keys[]={TEXT("1 / 2 / 3"),TEXT("Ľavé / pravé tlačidlo"),TEXT("Shift + klik"),TEXT("Medzerník / Esc"),
-                TEXT("W / R / C / V"),TEXT("E / F / B"),TEXT("K / G / T"),TEXT("Y / H"),TEXT("Z / Enter"),TEXT("F5 / F9")};
+                TEXT("W / R / C / V"),TEXT("E / F / B"),TEXT("K / G / T"),TEXT("Y / H"),TEXT("Z / Enter"),TEXT("O / F5 / F9")};
             const TCHAR* Actions[]={TEXT("Člen tímu / celý tím"),TEXT("Rozkaz / výber jednotky"),TEXT("Pridať rozkaz do fronty"),
                 TEXT("Pauza / zrušiť výber alebo otvoriť menu"),TEXT("Chôdza / beh / prikrčenie / plazenie"),
                 TEXT("Interakcia / kameň / prenášanie"),TEXT("Omráčiť / zviazať / tichý útok"),TEXT("Pískanie partizána / ošetrenie dôstojníkom"),TEXT("Naplánovať / vykonať synchronizované akcie"),
-                TEXT("Uložiť / načítať hru")};
+                TEXT("Zorné polia / uložiť / načítať hru")};
             const float Start=Y+52;
             const float LineHeight=FMath::Min(32.f,(Footer-Start-8)/UE_ARRAY_COUNT(Keys));
             const float KeyWidth=Compact ? 135.f : 180.f;

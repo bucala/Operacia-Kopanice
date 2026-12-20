@@ -37,6 +37,7 @@ void AOKRTPlayerController::SetupInputComponent()
     Bind(EKeys::Three,&AOKRTPlayerController::All);
     InputComponent->BindKey(FInputChord(EKeys::A,false,true,false,false),IE_Pressed,this,&AOKRTPlayerController::All).bExecuteWhenPaused=true;
     Bind(EKeys::Tab,&AOKRTPlayerController::NextUnit);
+    Bind(EKeys::O,&AOKRTPlayerController::ToggleRecon);
     Bind(EKeys::F1,&AOKRTPlayerController::ShowControls);
     InputComponent->BindKey(FInputChord(EKeys::Tab,true,false,false,false),IE_Pressed,this,
         &AOKRTPlayerController::PreviousMenuItem).bExecuteWhenPaused=true;
@@ -324,6 +325,8 @@ void AOKRTPlayerController::Interact() { Arm(EOKOrder::Interact); }
 void AOKRTPlayerController::Pause() { if (auto* G=Game()) G->TogglePause(); }
 void AOKRTPlayerController::Menu()
 {
+    if (IsGameplayInputAllowed())
+        if (auto* HUD=Cast<AOKRTHUD>(GetHUD()); HUD && HUD->CloseInventory()) return;
     const bool bCancelTarget=bArmed || bPointerDown;
     CancelPointer(); ResetTouchState(); bArmed=false;
     if (!bCancelTarget) if (auto* G=Game()) { if (!G->bMenu && G->bCommandMode) G->CancelPlan(); else G->ToggleMenu(); }
@@ -343,6 +346,11 @@ void AOKRTPlayerController::PreviousMenuItem()
     const auto* G=Game();
     if (G && (G->bMenu || G->bWon || G->bLost))
         if (auto* HUD=Cast<AOKRTHUD>(GetHUD())) HUD->CycleMenuFocus(true);
+}
+
+void AOKRTPlayerController::ToggleRecon()
+{
+    if (IsGameplayInputAllowed()) Game()->ToggleCones();
 }
 
 void AOKRTPlayerController::ShowControls()
@@ -403,11 +411,11 @@ void AOKRTPlayerController::Execute()
 }
 void AOKRTPlayerController::Save() { if (auto* G=Game()) G->QuickSave(); }
 void AOKRTPlayerController::Load() { if (auto* G=Game()) G->QuickLoad(); }
-void AOKRTPlayerController::ZoomIn() { if (auto* G=Game()) G->Orbit(0,0,-250); }
-void AOKRTPlayerController::ZoomOut() { if (auto* G=Game()) G->Orbit(0,0,250); }
-void AOKRTPlayerController::RotateLeft() { if (auto* G=Game()) G->Orbit(G->bSteppedCamera ? -45 : -8,0); }
-void AOKRTPlayerController::RotateRight() { if (auto* G=Game()) G->Orbit(G->bSteppedCamera ? 45 : 8,0); }
-void AOKRTPlayerController::Focus() { if (auto* G=Game()) G->FocusSelected(); }
+void AOKRTPlayerController::ZoomIn() { if (auto* G=Game(); G && IsGameplayInputAllowed()) G->Orbit(0,0,-250); }
+void AOKRTPlayerController::ZoomOut() { if (auto* G=Game(); G && IsGameplayInputAllowed()) G->Orbit(0,0,250); }
+void AOKRTPlayerController::RotateLeft() { if (auto* G=Game(); G && IsGameplayInputAllowed()) G->Orbit(G->bSteppedCamera ? -45 : -8,0); }
+void AOKRTPlayerController::RotateRight() { if (auto* G=Game(); G && IsGameplayInputAllowed()) G->Orbit(G->bSteppedCamera ? 45 : 8,0); }
+void AOKRTPlayerController::Focus() { if (auto* G=Game(); G && IsGameplayInputAllowed()) G->FocusSelected(); }
 void AOKRTPlayerController::Restart() { if (auto* G=Game()) G->OpenMenuPage(EOKMenuPage::ConfirmRestart); }
 void AOKRTPlayerController::Cancel()
 {

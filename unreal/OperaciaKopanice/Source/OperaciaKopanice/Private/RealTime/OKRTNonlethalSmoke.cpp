@@ -87,7 +87,9 @@ void AOKRTGameMode::NonlethalSmokeTick()
             TEXT("nonlethal HUD controls fit and remain actionable"));
         FScreenshotRequest::RequestScreenshot(TEXT("OKRT_NonlethalPlan.png"),false,false);
         if (SmokeStage<0) return;
-        Require(HUD->FindButton(TEXT("Inventory"),Center) && HUD->Click(Center),TEXT("inventory closes from the action bar"));
+        Require(HUD->FindButton(TEXT("CloseInventory"),Center),TEXT("inventory offers a dedicated close control"));
+        Key(EKeys::Escape);
+        Require(!bMenu && bTacticalPause && P->QueueSize()==3,TEXT("Escape dismisses inventory without modifying paused orders"));
         if (SmokeStage>=0) { SmokeStage=2; StageStarted=Now; }
         break;
     }

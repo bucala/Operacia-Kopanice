@@ -85,6 +85,21 @@ void AOKRTGameMode::ModernSmokeTick()
         if (Now-StageStarted<.2) return;
         FVector2D Center;
         Require(HUD->ValidateLayout() && HUD->FindButton(TEXT("ExecutePlan"),Center) && HUD->FindButton(TEXT("Draft1"),Center),TEXT("command HUD has non-overlapping actionable controls"));
+        const float OldDistance=CameraDistance;
+        const float OldYaw=CameraYaw;
+        const bool bOldCones=bCones;
+        Require(HUD->FindButton(TEXT("CameraZoomIn"),Center) && HUD->Click(Center) &&
+            CameraDistance<OldDistance && P->QueueSize()==1,TEXT("on-screen zoom preserves the action queue"));
+        Require(HUD->FindButton(TEXT("CameraZoomOut"),Center) && HUD->Click(Center) &&
+            FMath::IsNearlyEqual(CameraDistance,OldDistance),TEXT("zoom out restores the previous camera distance"));
+        Require(HUD->FindButton(TEXT("CameraRight"),Center) && HUD->Click(Center) &&
+            !FMath::IsNearlyEqual(CameraYaw,OldYaw),TEXT("on-screen orbit changes the camera angle"));
+        Require(HUD->FindButton(TEXT("CameraLeft"),Center) && HUD->Click(Center) &&
+            FMath::IsNearlyEqual(CameraYaw,OldYaw),TEXT("opposite orbit restores the camera angle"));
+        Key(EKeys::O);
+        Require(bCones!=bOldCones,TEXT("O toggles guard vision during tactical pause"));
+        Key(EKeys::O);
+        Require(bCones==bOldCones && P->QueueSize()==1,TEXT("vision overlay toggle preserves queued actions"));
         const auto Map=HUD->GetTacticalMapBounds();
         if (Map.bIsValid)
         {

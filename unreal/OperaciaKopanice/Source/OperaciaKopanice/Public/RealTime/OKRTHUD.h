@@ -14,6 +14,7 @@ class OPERACIAKOPANICE_API AOKRTHUD : public AHUD
 public:
     virtual void DrawHUD() override;
     bool Click(FVector2D Point);
+    bool CloseInventory();
     void ResetMenuFocus(FName Restore=NAME_None);
     void ShowControlsTab();
     void MoveMenuFocus(FVector2D Direction);
