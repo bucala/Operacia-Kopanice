@@ -177,12 +177,13 @@ void AOKRTGameMode::CycleQuality()
 }
 void AOKRTGameMode::BuildScene()
 {
+    const bool bVillage=MissionId==0;
     GetWorld()->SpawnActor<ASkyAtmosphere>();
-    auto* Sun=GetWorld()->SpawnActor<ADirectionalLight>(FVector(0,0,1500),FRotator(-55,-40,0));
+    auto* Sun=GetWorld()->SpawnActor<ADirectionalLight>(FVector(0,0,1500),FRotator(bVillage ? -46.f : -53.f,-40,0));
     auto* SunComponent=CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
     SunComponent->SetMobility(EComponentMobility::Movable);
-    SunComponent->SetIntensity(3.f);
-    SunComponent->SetLightColor(FLinearColor(1.f,.992f,.976f));
+    SunComponent->SetIntensity(bVillage ? 3.40f : 2.85f);
+    SunComponent->SetLightColor(FLinearColor(1.f,.975f,.930f));
     SunComponent->SetForwardShadingPriority(1);
     SunComponent->SetLightSourceAngle(2.f);
     SunComponent->SetAtmosphereSunLight(true);
@@ -193,14 +194,14 @@ void AOKRTGameMode::BuildScene()
     auto* Sky=GetWorld()->SpawnActor<ASkyLight>();
     auto* SkyComponent=Sky->GetLightComponent();
     SkyComponent->SetMobility(EComponentMobility::Movable);
-    SkyComponent->SetIntensity(3.5f);
-    SkyComponent->SetLightColor(FLinearColor(.78f,.89f,1.f));
+    SkyComponent->SetIntensity(bVillage ? 4.0f : 4.35f);
+    SkyComponent->SetLightColor(FLinearColor(.86f,.94f,1.f));
     // A specified daylight probe works at low quality and in a paused first frame.
     // It does not depend on realtime sky-capture support or its startup history.
     SkyComponent->SourceType=SLS_SpecifiedCubemap;
     SkyComponent->SetCubemap(LoadObject<UTextureCube>(nullptr,TEXT("/Engine/MapTemplates/Sky/DaylightAmbientCubemap.DaylightAmbientCubemap")));
     SkyComponent->bLowerHemisphereIsBlack=true;
-    SkyComponent->SetLowerHemisphereColor(FLinearColor(.53f,.62f,.76f));
+    SkyComponent->SetLowerHemisphereColor(FLinearColor(.63f,.71f,.82f));
     SkyComponent->OcclusionMaxDistance=80.f;
     SkyComponent->SetOcclusionContrast(0.f);
     SkyComponent->SetOcclusionExponent(1.f);
@@ -210,17 +211,17 @@ void AOKRTGameMode::BuildScene()
     if (auto* Fog=GetWorld()->SpawnActor<AExponentialHeightFog>(FVector(900,720,80),FRotator::ZeroRotator))
     {
         auto* FogComponent=Fog->GetComponent();
-        FogComponent->SetFogDensity(.005f);
+        FogComponent->SetFogDensity(bVillage ? .006f : .012f);
         FogComponent->SetFogHeightFalloff(.18f);
         FogComponent->SetFogInscatteringColor(FLinearColor(.72f,.82f,.94f));
         FogComponent->SetDirectionalInscatteringExponent(4.f);
         FogComponent->SetDirectionalInscatteringStartDistance(700.f);
         FogComponent->SetDirectionalInscatteringColor(FLinearColor(.88f,.93f,1.f));
-        FogComponent->SetSecondFogDensity(.001f);
+        FogComponent->SetSecondFogDensity(bVillage ? .002f : .003f);
         FogComponent->SetSecondFogHeightFalloff(.08f);
         FogComponent->SetSecondFogHeightOffset(420.f);
         FogComponent->SetVolumetricFog(true);
-        FogComponent->SetVolumetricFogExtinctionScale(.12f);
+        FogComponent->SetVolumetricFogExtinctionScale(bVillage ? .15f : .23f);
         FogComponent->SetVolumetricFogScatteringDistribution(.35f);
     }
     if (MissionId==0)
@@ -292,7 +293,7 @@ void AOKRTGameMode::BuildScene()
     Lens->bOverrideAspectRatioAxisConstraint=true;
     Lens->SetAspectRatioAxisConstraint(EAspectRatioAxisConstraint::AspectRatio_MaintainXFOV);
     Lens->PostProcessSettings.bOverride_AutoExposureBias=true;
-    Lens->PostProcessSettings.AutoExposureBias=-.49f;
+    Lens->PostProcessSettings.AutoExposureBias=MissionId==0 ? -.56f : -.49f;
     // Stable tactical exposure: orbiting from snow to a dark wall must not pump
     // exposure or retain an adapted dark frame when the simulation is paused.
     Lens->PostProcessSettings.bOverride_AutoExposureMethod=true;
@@ -306,13 +307,13 @@ void AOKRTGameMode::BuildScene()
     Lens->PostProcessSettings.bOverride_AmbientOcclusionRadiusInWS=true;
     Lens->PostProcessSettings.AmbientOcclusionRadiusInWS=true;
     Lens->PostProcessSettings.bOverride_ColorSaturation=true;
-    Lens->PostProcessSettings.ColorSaturation=FVector4(.93f,.96f,1.04f,1.f);
+    Lens->PostProcessSettings.ColorSaturation=FVector4(.98f,1.f,1.f,1.f);
     Lens->PostProcessSettings.bOverride_ColorContrast=true;
     Lens->PostProcessSettings.ColorContrast=FVector4(1.f,1.f,1.f,1.f);
     Lens->PostProcessSettings.bOverride_ColorGamma=true;
-    Lens->PostProcessSettings.ColorGamma=FVector4(1.f,1.f,1.f,1.f);
+    Lens->PostProcessSettings.ColorGamma=FVector4(1.025f,1.025f,1.018f,1.f);
     Lens->PostProcessSettings.bOverride_ColorGainShadows=true;
-    Lens->PostProcessSettings.ColorGainShadows=FVector4(.93f,1.005f,1.10f,1.f);
+    Lens->PostProcessSettings.ColorGainShadows=FVector4(.98f,1.01f,1.055f,1.f);
     Lens->PostProcessSettings.bOverride_BloomIntensity=true;
     Lens->PostProcessSettings.BloomIntensity=.1f;
     // Camera orbit and zoom are allowed while tactical pause is active. Do not

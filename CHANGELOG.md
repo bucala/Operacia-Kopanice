@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Winter lighting
+
+- Give the viaduct a lower sun angle and stronger snow bounce in the shade.
+- Use slightly denser atmospheric fog in the forest missions, with stable tactical exposure.
+
 ## 1.0.0
 
 - Samostatná 64-bitová zostava pre Windows s tromi operáciami.
