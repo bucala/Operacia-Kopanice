@@ -9,10 +9,16 @@ bool AOKRTHUD::FindButton(FName Id,FVector2D& Center) const
     for (const auto& B:Buttons) if (B.Id==Id) { Center=B.Bounds.GetCenter(); return true; }
     return false;
 }
-void AOKRTHUD::ResetMenuFocus()
+void AOKRTHUD::ResetMenuFocus(FName Restore)
 {
-    FocusedMenuButton=NAME_None;
+    FocusedMenuButton=Restore;
     bMenuButtonsReady=false;
+}
+
+void AOKRTHUD::ShowControlsTab()
+{
+    OptionsTab=3;
+    ResetMenuFocus(TEXT("OptionsTab3"));
 }
 
 void AOKRTHUD::CycleMenuFocus(bool bReverse)
@@ -93,7 +99,7 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
     const float HeaderHeight=Compact ? 65 : 91;
     Plate(MX,Top,MW,HeaderHeight);
     Label(TEXT("OPERÁCIA KOPANICE"),MX+20,Top+(HeaderHeight-24)/2,Compact ? 1.65f : 2.15f,Gold);
-    Label(TEXT("Tab / šípky   Enter   Esc"),MX+MW-140,Top+HeaderHeight-19,.77f,Gold);
+    Label(TEXT("Tab / šípky   Enter   Esc   F1"),MX+MW-152,Top+HeaderHeight-19,.77f,Gold);
     const float X=MX,Y=Top+HeaderHeight+14;
     const float RowW=Compact ? MW : 370;
     auto Page=[G](EOKMenuPage P) { G->OpenMenuPage(P); };
@@ -108,7 +114,7 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
         const bool Ended=G->bWon || G->bLost;
         Label(G->bFrontEnd ? TEXT("Hlavné menu") : G->bWon ? TEXT("Operácia úspešná") : G->bLost ? TEXT("Tím bol odhalený") : TEXT("Operácia pozastavená"),X,Y,1.3f,Gold);
         int32 Index=0;
-        const int32 Rows=4+int32(!G->bFrontEnd)+2*int32(!G->bFrontEnd && !Ended)+int32(G->bWon && G->MissionId+1<OKMissions::Count);
+        const int32 Rows=5+int32(!G->bFrontEnd)+2*int32(!G->bFrontEnd && !Ended)+int32(G->bWon && G->MissionId+1<OKMissions::Count);
         const float Spacing=FMath::Min(52.f,(Footer-Y-50)/Rows);
         auto PauseRow=[&](FName Id,FName Image,const FString& Text,TFunction<void()> Action,bool Enabled=true)
         {
@@ -121,6 +127,11 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
             PauseRow(TEXT("NextMission"),TEXT("move_right"),TEXT("Ďalšia operácia"),[G](){ G->PreviewMission=G->MissionId+1; G->OpenMenuPage(EOKMenuPage::Briefing); });
         PauseRow(TEXT("Missions"),TEXT("grid_2x2"),TEXT("Výber misie"),[Page](){ Page(EOKMenuPage::Missions); });
         PauseRow(TEXT("Options"),TEXT("settings"),TEXT("Nastavenia"),[Page](){ Page(EOKMenuPage::Options); });
+        PauseRow(TEXT("Controls"),TEXT("grid_2x2"),TEXT("Ovládanie (F1)"),[G,this]()
+        {
+            G->OpenMenuPage(EOKMenuPage::Options);
+            ShowControlsTab();
+        });
         if (!G->bFrontEnd && !Ended) PauseRow(TEXT("SaveMission"),TEXT("save"),TEXT("Uložiť rozpracovanú misiu"),[G](){ G->QuickSave(); });
         PauseRow(TEXT("LoadMission"),TEXT("folder_open"),TEXT("Obnoviť uloženú misiu"),[G](){ G->QuickLoad(); },G->HasQuickSave());
         if (!G->bFrontEnd) PauseRow(TEXT("Restart"),TEXT("rotate_ccw"),TEXT("Restart misie"),[Page](){ Page(EOKMenuPage::ConfirmRestart); });

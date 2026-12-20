@@ -200,8 +200,8 @@ void AOKRTGameMode::ModernSmokeTick()
         Next(); break;
     case 106:
         if (Now-StageStarted<.2) return;
-        Key(EKeys::Tab); Key(EKeys::Down); Key(EKeys::Down); Key(EKeys::Enter);
-        Require(MenuPage==EOKMenuPage::Options,TEXT("arrow navigation opens preferences"));
+        Key(EKeys::Down); Key(EKeys::Enter);
+        Require(MenuPage==EOKMenuPage::Options,TEXT("return focus resumes navigation from operations to preferences"));
         Next(); break;
     case 107:
         if (Now-StageStarted<.2) return;
@@ -218,6 +218,19 @@ void AOKRTGameMode::ModernSmokeTick()
         Next(); break;
     case 109:
         if (Now-StageStarted<.3) return;
+        Key(EKeys::Escape); Key(EKeys::Escape);
+        Require(!bMenu && !bCommandMode,TEXT("Escape returns from preferences to the mission"));
+        OpenMenuPage(EOKMenuPage::Pause);
+        Key(EKeys::F1);
+        Require(bMenu && MenuPage==EOKMenuPage::Options,TEXT("F1 opens controls directly"));
+        Next(); break;
+    case 110:
+        if (Now-StageStarted<.3) return;
+        {
+            FVector2D Center;
+            Require(HUD->ValidateLayout() && !HUD->FindButton(TEXT("ApplyOptions"),Center),
+                TEXT("F1 lands on the controls tab"));
+        }
         Require(UGameplayStatics::DeleteGameInSlot(SaveSlot(),0),TEXT("automation cleans isolated save slot"));
         UE_LOG(LogTemp,Display,TEXT("OK_RT_MODERN: PASS"));
         FPlatformMisc::RequestExit(false); bModernSmoke=bSmoke=false; break;

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Menu shortcuts and return focus
+
+- Open the controls guide through F1 or a dedicated menu entry.
+- Use Shift+Tab to move backward and restore keyboard focus when returning from submenu screens.
+- Let Escape close a menu opened over tactical planning while retaining the plan.
+
 ### Keyboard menu navigation
 
 - Navigate the native menus with Tab and arrow keys, activate controls with Enter, and return with Escape.

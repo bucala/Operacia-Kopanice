@@ -37,6 +37,9 @@ void AOKRTPlayerController::SetupInputComponent()
     Bind(EKeys::Three,&AOKRTPlayerController::All);
     InputComponent->BindKey(FInputChord(EKeys::A,false,true,false,false),IE_Pressed,this,&AOKRTPlayerController::All).bExecuteWhenPaused=true;
     Bind(EKeys::Tab,&AOKRTPlayerController::NextUnit);
+    Bind(EKeys::F1,&AOKRTPlayerController::ShowControls);
+    InputComponent->BindKey(FInputChord(EKeys::Tab,true,false,false,false),IE_Pressed,this,
+        &AOKRTPlayerController::PreviousMenuItem).bExecuteWhenPaused=true;
     auto BindMenuDirection=[this](FKey Key,FVector2D Direction)
     {
         FInputKeyBinding Binding(FInputChord(Key),IE_Pressed);
@@ -323,7 +326,7 @@ void AOKRTPlayerController::Menu()
 {
     const bool bCancelTarget=bArmed || bPointerDown;
     CancelPointer(); ResetTouchState(); bArmed=false;
-    if (!bCancelTarget) if (auto* G=Game()) { if (G->bCommandMode) G->CancelPlan(); else G->ToggleMenu(); }
+    if (!bCancelTarget) if (auto* G=Game()) { if (!G->bMenu && G->bCommandMode) G->CancelPlan(); else G->ToggleMenu(); }
 }
 void AOKRTPlayerController::One() { SelectMember(0,IsControlDown()); }
 void AOKRTPlayerController::Two() { SelectMember(1,IsControlDown()); }
@@ -333,6 +336,22 @@ void AOKRTPlayerController::MoveMenuFocus(FVector2D Direction)
     const auto* G=Game();
     if (G && (G->bMenu || G->bWon || G->bLost))
         if (auto* HUD=Cast<AOKRTHUD>(GetHUD())) HUD->MoveMenuFocus(Direction);
+}
+
+void AOKRTPlayerController::PreviousMenuItem()
+{
+    const auto* G=Game();
+    if (G && (G->bMenu || G->bWon || G->bLost))
+        if (auto* HUD=Cast<AOKRTHUD>(GetHUD())) HUD->CycleMenuFocus(true);
+}
+
+void AOKRTPlayerController::ShowControls()
+{
+    auto* G=Game();
+    auto* HUD=Cast<AOKRTHUD>(GetHUD());
+    if (!G || !HUD) return;
+    G->OpenMenuPage(EOKMenuPage::Options);
+    if (G->bMenu && G->MenuPage==EOKMenuPage::Options) HUD->ShowControlsTab();
 }
 
 void AOKRTPlayerController::NextUnit()

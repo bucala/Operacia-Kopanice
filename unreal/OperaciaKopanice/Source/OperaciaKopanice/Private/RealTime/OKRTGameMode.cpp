@@ -408,7 +408,22 @@ void AOKRTGameMode::OpenMenuPage(EOKMenuPage Page)
 void AOKRTGameMode::MenuBack()
 {
     if (MenuPage!=EOKMenuPage::Pause)
-    { OpenMenuPage(MenuPage==EOKMenuPage::Briefing ? EOKMenuPage::Missions : EOKMenuPage::Pause); return; }
+    {
+        const EOKMenuPage Leaving=MenuPage;
+        OpenMenuPage(Leaving==EOKMenuPage::Briefing ? EOKMenuPage::Missions : EOKMenuPage::Pause);
+        FName ReturnFocus=NAME_None;
+        switch (Leaving)
+        {
+        case EOKMenuPage::Missions: ReturnFocus=TEXT("Missions"); break;
+        case EOKMenuPage::Options: ReturnFocus=TEXT("Options"); break;
+        case EOKMenuPage::ConfirmRestart: ReturnFocus=TEXT("Restart"); break;
+        case EOKMenuPage::ConfirmQuit: ReturnFocus=TEXT("Quit"); break;
+        default: break;
+        }
+        if (const auto* PC=GetWorld()->GetFirstPlayerController())
+            if (auto* HUD=Cast<AOKRTHUD>(PC->GetHUD())) HUD->ResetMenuFocus(ReturnFocus);
+        return;
+    }
     if (bFrontEnd || bWon || bLost) return;
     bMenu=false; bOptions=false;
     UGameplayStatics::SetGamePaused(GetWorld(),bMenu || bTacticalPause);
