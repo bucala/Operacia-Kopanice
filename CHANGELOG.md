@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Mission briefings
+
+- Open a dedicated briefing from the operations browser and keep the selected mission when returning.
+- Show the full mission instructions before deployment and from the next-operation action.
+
 ### Tactical camera and inventory
 
 - Add on-screen zoom and rotation while retaining the existing camera shortcuts.

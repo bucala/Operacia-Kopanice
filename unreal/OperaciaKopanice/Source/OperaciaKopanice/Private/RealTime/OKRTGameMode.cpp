@@ -415,6 +415,7 @@ void AOKRTGameMode::MenuBack()
         switch (Leaving)
         {
         case EOKMenuPage::Missions: ReturnFocus=TEXT("Missions"); break;
+        case EOKMenuPage::Briefing: ReturnFocus=TEXT("ReadBriefing"); break;
         case EOKMenuPage::Options: ReturnFocus=TEXT("Options"); break;
         case EOKMenuPage::ConfirmRestart: ReturnFocus=TEXT("Restart"); break;
         case EOKMenuPage::ConfirmQuit: ReturnFocus=TEXT("Quit"); break;

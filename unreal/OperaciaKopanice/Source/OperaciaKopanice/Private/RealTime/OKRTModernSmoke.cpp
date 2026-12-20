@@ -210,9 +210,21 @@ void AOKRTGameMode::ModernSmokeTick()
         Key(EKeys::Tab);
         Key(EKeys::Enter);
         Require(PreviewMission==2,TEXT("keyboard can browse to the previous operation"));
+        {
+            FVector2D Center;
+            Require(HUD->ValidateLayout() && HUD->FindButton(TEXT("ReadBriefing"),Center) &&
+                HUD->Click(Center) && MenuPage==EOKMenuPage::Briefing,TEXT("compact operations browser opens the full briefing"));
+        }
+        if (SmokeStage>=0) { SmokeStage=111; StageStarted=Now; }
+        break;
+    case 111:
+        if (Now-StageStarted<.2) return;
+        Key(EKeys::Escape);
+        Require(MenuPage==EOKMenuPage::Missions && PreviewMission==2,TEXT("Escape preserves the selected operation after reading its briefing"));
         Key(EKeys::Escape);
         Require(MenuPage==EOKMenuPage::Pause,TEXT("Escape returns from the operations browser"));
-        Next(); break;
+        if (SmokeStage>=0) { SmokeStage=106; StageStarted=Now; }
+        break;
     case 106:
         if (Now-StageStarted<.2) return;
         Key(EKeys::Down); Key(EKeys::Enter);

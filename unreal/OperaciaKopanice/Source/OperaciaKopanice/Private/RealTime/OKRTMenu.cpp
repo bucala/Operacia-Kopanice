@@ -144,7 +144,7 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
             Label(G->bWon ? TEXT("Výsledok • tím evakuovaný") : G->Mission().Setting,RX,Y+250,1.f,FLinearColor(.63f,.77f,.7f));
         }
     }
-    else if (Current==EOKMenuPage::Missions || Current==EOKMenuPage::Briefing)
+    else if (Current==EOKMenuPage::Missions)
     {
         const auto& M=OKMissions::Get(G->PreviewMission);
         const bool Stacked=W<620;
@@ -205,7 +205,27 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
             MenuAction(TEXT("Deploy"),TEXT("play"),TEXT("ŠTART HRY"),{Right+10,Footer-48},{Column-20,34},
                 [G](){ G->StartMission(G->PreviewMission); },true);
         }
+        const FVector2D BriefingPosition=Stacked ? FVector2D(X+128,Footer) : FVector2D(Right+10,Footer-103);
+        const float BriefingHeight=Stacked ? 40 : 28;
+        MenuAction(TEXT("ReadBriefing"),NAME_None,TEXT("Brífing"),BriefingPosition,{104,BriefingHeight},
+            [G](){ G->OpenMenuPage(EOKMenuPage::Briefing); });
         Back();
+    }
+    else if (Current==EOKMenuPage::Briefing)
+    {
+        const auto& Mission=OKMissions::Get(G->PreviewMission);
+        const float PanelHeight=Footer-Y-9;
+        const float ImageHeight=FMath::Clamp(PanelHeight-173.f,64.f,226.f);
+        Plate(X,Y,MW,PanelHeight);
+        MissionPreview(Mission.Id,X+12,Y+12,MW-24,ImageHeight,true);
+        const float TextY=Y+ImageHeight+23;
+        Label(Mission.Name,X+17,TextY,Compact ? 1.08f : 1.31f,Gold);
+        Label(Mission.Setting,X+17,TextY+25,.82f,FLinearColor(.78f,.73f,.64f));
+        Label(TEXT("BRÍFING"),X+17,TextY+45,.83f,Gold);
+        Wrap(Mission.Briefing,X+17,TextY+63,MW-34,Compact ? .91f : 1.06f);
+        Back();
+        MenuAction(TEXT("Deploy"),TEXT("play"),TEXT("ŠTART HRY"),{X+MW-155,Footer},{155,40},
+            [G](){ G->StartMission(G->PreviewMission); },true);
     }
     else if (Current==EOKMenuPage::Options)
     {

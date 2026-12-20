@@ -75,8 +75,23 @@ void AOKRTGameMode::CampaignSmokeTick()
     case 3:
         { FVector2D P; Require(PreviewMission==2 && MenuPage==EOKMenuPage::Missions && UI->FindButton(TEXT("Deploy"),P) && UI->ValidateLayout(),TEXT("mission selection opens deployable briefing")); }
         if (Now-StageStarted<.5) return;
-        Click(TEXT("MenuBack")); Next(); break;
-    case 4: Next(); break;
+        Click(TEXT("ReadBriefing"));
+        if (SmokeStage>=0) SmokeStage=27;
+        break;
+    case 27:
+        {
+            FVector2D P;
+            Require(MenuPage==EOKMenuPage::Briefing && PreviewMission==2 &&
+                UI->FindButton(TEXT("Deploy"),P) && UI->ValidateLayout(),TEXT("full briefing retains the selected mission and launch control"));
+        }
+        FScreenshotRequest::RequestScreenshot(*FString::Printf(TEXT("OKRT_FullBriefing%d.png"),MissionId),false,false);
+        Next(); break;
+    case 28:
+        Click(TEXT("MenuBack"));
+        Require(MenuPage==EOKMenuPage::Missions && PreviewMission==2,TEXT("return from briefing preserves mission selection"));
+        if (SmokeStage>=0) SmokeStage=4;
+        break;
+    case 4: Click(TEXT("MenuBack")); Next(); break;
     case 5: Click(TEXT("Options")); Next(); break;
     case 6:
         Require(UI->ValidateLayout() && bOptions,TEXT("graphics options responsive layout"));
