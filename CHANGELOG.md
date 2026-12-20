@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Snow tracks
+
+- Align boot soles with the direction of the feet and add a shaded tread and raised powder rim.
+
 ### Winter lighting
 
 - Give the viaduct a lower sun angle and stronger snow bounce in the shade.
