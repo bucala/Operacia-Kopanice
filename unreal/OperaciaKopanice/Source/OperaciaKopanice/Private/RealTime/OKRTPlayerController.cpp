@@ -37,6 +37,20 @@ void AOKRTPlayerController::SetupInputComponent()
     Bind(EKeys::Three,&AOKRTPlayerController::All);
     InputComponent->BindKey(FInputChord(EKeys::A,false,true,false,false),IE_Pressed,this,&AOKRTPlayerController::All).bExecuteWhenPaused=true;
     Bind(EKeys::Tab,&AOKRTPlayerController::NextUnit);
+    auto BindMenuDirection=[this](FKey Key,FVector2D Direction)
+    {
+        FInputKeyBinding Binding(FInputChord(Key),IE_Pressed);
+        Binding.bExecuteWhenPaused=true;
+        Binding.bConsumeInput=false;
+        Binding.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this,[this,Direction]()
+        { MoveMenuFocus(Direction); });
+        InputComponent->KeyBindings.Add(MoveTemp(Binding));
+    };
+    BindMenuDirection(EKeys::Up,{0,-1});
+    BindMenuDirection(EKeys::Down,{0,1});
+    BindMenuDirection(EKeys::Left,{-1,0});
+    BindMenuDirection(EKeys::Right,{1,0});
+
     Bind(EKeys::E,&AOKRTPlayerController::Interact);
     Bind(EKeys::W,&AOKRTPlayerController::Walk); Bind(EKeys::R,&AOKRTPlayerController::Run);
     Bind(EKeys::C,&AOKRTPlayerController::Crouch); Bind(EKeys::V,&AOKRTPlayerController::Prone);
@@ -314,8 +328,21 @@ void AOKRTPlayerController::Menu()
 void AOKRTPlayerController::One() { SelectMember(0,IsControlDown()); }
 void AOKRTPlayerController::Two() { SelectMember(1,IsControlDown()); }
 void AOKRTPlayerController::All() { if (auto* G=Game()) G->SelectAll(); }
+void AOKRTPlayerController::MoveMenuFocus(FVector2D Direction)
+{
+    const auto* G=Game();
+    if (G && (G->bMenu || G->bWon || G->bLost))
+        if (auto* HUD=Cast<AOKRTHUD>(GetHUD())) HUD->MoveMenuFocus(Direction);
+}
+
 void AOKRTPlayerController::NextUnit()
 {
+    const auto* CurrentGame=Game();
+    if (CurrentGame && (CurrentGame->bMenu || CurrentGame->bWon || CurrentGame->bLost))
+    {
+        if (auto* HUD=Cast<AOKRTHUD>(GetHUD())) HUD->CycleMenuFocus(false);
+        return;
+    }
     auto* G=Game(); if (!G || !IsGameplayInputAllowed()) return;
     TArray<int32> Selected;
     for (int32 I=0;I<G->Party.Num();++I)
@@ -345,7 +372,16 @@ void AOKRTPlayerController::Whistle()
 void AOKRTPlayerController::Carry() { Arm(EOKOrder::Carry); }
 void AOKRTPlayerController::Heal() { Arm(EOKOrder::Heal); }
 void AOKRTPlayerController::Plan() { if (IsGameplayInputAllowed()) { bArmed=false; Game()->ToggleCommandMode(); } }
-void AOKRTPlayerController::Execute() { if (IsGameplayInputAllowed()) { bArmed=false; Game()->ExecutePlan(); } }
+void AOKRTPlayerController::Execute()
+{
+    const auto* G=Game();
+    if (G && (G->bMenu || G->bWon || G->bLost))
+    {
+        if (auto* HUD=Cast<AOKRTHUD>(GetHUD())) HUD->ActivateMenuFocus();
+        return;
+    }
+    if (IsGameplayInputAllowed()) { bArmed=false; Game()->ExecutePlan(); }
+}
 void AOKRTPlayerController::Save() { if (auto* G=Game()) G->QuickSave(); }
 void AOKRTPlayerController::Load() { if (auto* G=Game()) G->QuickLoad(); }
 void AOKRTPlayerController::ZoomIn() { if (auto* G=Game()) G->Orbit(0,0,-250); }

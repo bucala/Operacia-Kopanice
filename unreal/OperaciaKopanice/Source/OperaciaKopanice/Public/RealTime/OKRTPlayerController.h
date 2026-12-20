@@ -41,6 +41,7 @@ private:
     void Menu();
     void One(); void Two(); void All();
     void NextUnit();
+    void MoveMenuFocus(FVector2D Direction);
     void Walk(); void Run(); void Crouch(); void Prone();
     void Takedown(); void Throw(); void Carry(); void Heal();
     void Knockout(); void BindBody();

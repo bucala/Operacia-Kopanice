@@ -136,6 +136,7 @@ void AOKRTHUD::DrawHUD()
     const float W=Canvas->SizeX,H=Canvas->SizeY;
     RenderSize=FVector2D(W,H);
     if (G->bMenu || G->bWon || G->bLost) { bInventoryOpen=false; DrawMenu(G,W,H); return; }
+    ResetMenuFocus();
     const bool Compact=W<800;
     FBox2D Selection;
     if (PC->GetSelectionBounds(Selection))

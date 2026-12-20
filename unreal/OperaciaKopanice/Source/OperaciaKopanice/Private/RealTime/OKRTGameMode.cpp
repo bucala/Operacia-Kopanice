@@ -397,7 +397,11 @@ void AOKRTGameMode::OpenMenuPage(EOKMenuPage Page)
     if (bInitialPausePending) return;
     bMenu=true; MenuPage=Page; bOptions=Page==EOKMenuPage::Options;
     if (auto* PC=Cast<AOKRTPlayerController>(GetWorld()->GetFirstPlayerController()))
-    { PC->CancelPointer(); PC->bArmed=false; }
+    {
+        PC->CancelPointer();
+        PC->bArmed=false;
+        if (auto* HUD=Cast<AOKRTHUD>(PC->GetHUD())) HUD->ResetMenuFocus();
+    }
     PreviewSpline->ClearSplinePoints();
     UGameplayStatics::SetGamePaused(GetWorld(),true);
 }

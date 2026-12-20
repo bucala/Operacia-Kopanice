@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Keyboard menu navigation
+
+- Navigate the native menus with Tab and arrow keys, activate controls with Enter, and return with Escape.
+- Highlight keyboard focus independently of hover and the selected option.
+
 ### Compact operations menu
 
 - Stack mission thumbnails and briefing details in narrow windows, with separate Start and Back buttons.

@@ -14,6 +14,10 @@ class OPERACIAKOPANICE_API AOKRTHUD : public AHUD
 public:
     virtual void DrawHUD() override;
     bool Click(FVector2D Point);
+    void ResetMenuFocus();
+    void MoveMenuFocus(FVector2D Direction);
+    void CycleMenuFocus(bool bReverse);
+    void ActivateMenuFocus();
     bool OverUI(FVector2D Point) const;
     bool ValidateLayout() const;
     bool FindButton(FName Id,FVector2D& Center) const;
@@ -39,6 +43,8 @@ private:
     void WorldRing(FVector Location,float Radius,FLinearColor Color);
     void DrawMenu(AOKRTGameMode* Game,float Width,float Height);
     void MenuAction(FName Id,FName IconName,const FString& Text,FVector2D Position,FVector2D Size,TFunction<void()> Action,bool Active=false);
+    FName FocusedMenuButton=NAME_None;
+    bool bMenuButtonsReady=false;
     int32 OptionsTab=0;
     FString LastToastMessage;
     double ToastTime=0;

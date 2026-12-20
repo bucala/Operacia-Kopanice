@@ -9,6 +9,63 @@ bool AOKRTHUD::FindButton(FName Id,FVector2D& Center) const
     for (const auto& B:Buttons) if (B.Id==Id) { Center=B.Bounds.GetCenter(); return true; }
     return false;
 }
+void AOKRTHUD::ResetMenuFocus()
+{
+    FocusedMenuButton=NAME_None;
+    bMenuButtonsReady=false;
+}
+
+void AOKRTHUD::CycleMenuFocus(bool bReverse)
+{
+    if (!bMenuButtonsReady) return;
+    TArray<FName,TInlineAllocator<24>> Enabled;
+    for (const FButton& Button:Buttons)
+        if (Button.bEnabled && !Button.Id.IsNone()) Enabled.Add(Button.Id);
+    if (Enabled.IsEmpty()) return;
+    const int32 Current=Enabled.IndexOfByKey(FocusedMenuButton);
+    const int32 Next=Current==INDEX_NONE ? (bReverse ? Enabled.Num()-1 : 0) :
+        (Current+(bReverse ? -1 : 1)+Enabled.Num())%Enabled.Num();
+    FocusedMenuButton=Enabled[Next];
+}
+
+void AOKRTHUD::MoveMenuFocus(FVector2D Direction)
+{
+    if (!bMenuButtonsReady) return;
+    const FButton* Current=Buttons.FindByPredicate([this](const FButton& Button)
+    { return Button.bEnabled && Button.Id==FocusedMenuButton; });
+    if (!Current)
+    {
+        CycleMenuFocus(Direction.X<0 || Direction.Y<0);
+        return;
+    }
+    const FVector2D Origin=Current->Bounds.GetCenter();
+    double Best=TNumericLimits<double>::Max();
+    for (const FButton& Button:Buttons)
+    {
+        if (!Button.bEnabled || Button.Id.IsNone()) continue;
+        const FVector2D Delta=Button.Bounds.GetCenter()-Origin;
+        const double Ahead=FVector2D::DotProduct(Delta,Direction);
+        if (Ahead<=1.) continue;
+        const double Side=FMath::Abs(FVector2D::CrossProduct(Delta,Direction));
+        const double Score=Ahead+3.*Side;
+        if (Score>=Best) continue;
+        Best=Score;
+        FocusedMenuButton=Button.Id;
+    }
+}
+
+void AOKRTHUD::ActivateMenuFocus()
+{
+    if (!bMenuButtonsReady || FocusedMenuButton.IsNone()) return;
+    const FButton* Button=Buttons.FindByPredicate([this](const FButton& Candidate)
+    { return Candidate.bEnabled && Candidate.Id==FocusedMenuButton; });
+    if (Button && Button->Action)
+    {
+        auto Action=Button->Action;
+        Action();
+    }
+}
+
 void AOKRTHUD::MenuAction(FName Id,FName Image,const FString& Text,FVector2D P,FVector2D Size,TFunction<void()> Action,bool Active)
 {
     const FBox2D Bounds(P,P+Size);
@@ -17,6 +74,8 @@ void AOKRTHUD::MenuAction(FName Id,FName Image,const FString& Text,FVector2D P,F
     Plate(P.X,P.Y,Size.X,Size.Y,Active,true);
     if (Hover && !Active)
         DrawLine(P.X+18,P.Y+Size.Y-4,P.X+Size.X-18,P.Y+Size.Y-4,FLinearColor(.91f,.69f,.35f),1);
+    if (Id==FocusedMenuButton)
+        DrawLine(P.X+18,P.Y+3,P.X+Size.X-18,P.Y+3,FLinearColor(1.f,.90f,.65f),2);
     if (!Image.IsNone()) Icon(Image,P.X+10,P.Y+(Size.Y-22)/2,22,FLinearColor(.92f,.74f,.38f));
     Label(Text,P.X+(Image.IsNone() ? 12 : 44),P.Y+(Size.Y-16)/2,1.f,
         Active ? FLinearColor(1.f,.88f,.60f) : FLinearColor(.89f,.85f,.77f));
@@ -34,7 +93,7 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
     const float HeaderHeight=Compact ? 65 : 91;
     Plate(MX,Top,MW,HeaderHeight);
     Label(TEXT("OPERÁCIA KOPANICE"),MX+20,Top+(HeaderHeight-24)/2,Compact ? 1.65f : 2.15f,Gold);
-    if (W>=600) Label(TEXT("ZIMA 1944"),MX+MW-96,Top+HeaderHeight-23,.91f,Gold);
+    Label(TEXT("Tab / šípky   Enter   Esc"),MX+MW-140,Top+HeaderHeight-19,.77f,Gold);
     const float X=MX,Y=Top+HeaderHeight+14;
     const float RowW=Compact ? MW : 370;
     auto Page=[G](EOKMenuPage P) { G->OpenMenuPage(P); };
@@ -203,6 +262,7 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
         Back();
         MenuAction(TEXT("Confirm"),Restarting ? TEXT("rotate_ccw") : TEXT("menu"),Restarting ? TEXT("Reštartovať") : TEXT("Ukončiť"),FVector2D(X+MW-180,Footer),FVector2D(180,40),[G,Restarting,this](){ if (Restarting) G->Restart(); else PlayerOwner->ConsoleCommand(TEXT("quit")); });
     }
+    bMenuButtonsReady=true;
 }
 
 void AOKRTHUD::MissionPreview(int32 Index,float X,float Y,float Width,float Height,bool Active)

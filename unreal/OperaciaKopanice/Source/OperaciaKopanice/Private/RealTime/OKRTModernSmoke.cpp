@@ -183,9 +183,41 @@ void AOKRTGameMode::ModernSmokeTick()
     case 104:
         if (Now-StageStarted<.5) return;
         { FVector2D Center; Require(HUD->ValidateLayout() && HUD->FindButton(TEXT("SaveMission"),Center) && HUD->FindButton(TEXT("LoadMission"),Center),TEXT("save and load menu rows fit viewport")); }
-        FScreenshotRequest::RequestScreenshot(TEXT("OKRT_ModernMenu.png"),false,false); Next(); break;
+        Key(EKeys::Enter);
+        Require(bMenu && MenuPage==EOKMenuPage::Pause,TEXT("Enter without menu focus does not activate a stale control"));
+        Key(EKeys::Tab);
+        Key(EKeys::Down);
+        Key(EKeys::Enter);
+        Require(MenuPage==EOKMenuPage::Missions,TEXT("Tab and Down select operations and Enter opens it"));
+        Next(); break;
     case 105:
-        if (Now-StageStarted<.7) return;
+        if (Now-StageStarted<.2) return;
+        Key(EKeys::Tab);
+        Key(EKeys::Enter);
+        Require(PreviewMission==2,TEXT("keyboard can browse to the previous operation"));
+        Key(EKeys::Escape);
+        Require(MenuPage==EOKMenuPage::Pause,TEXT("Escape returns from the operations browser"));
+        Next(); break;
+    case 106:
+        if (Now-StageStarted<.2) return;
+        Key(EKeys::Tab); Key(EKeys::Down); Key(EKeys::Down); Key(EKeys::Enter);
+        Require(MenuPage==EOKMenuPage::Options,TEXT("arrow navigation opens preferences"));
+        Next(); break;
+    case 107:
+        if (Now-StageStarted<.2) return;
+        Key(EKeys::Tab); Key(EKeys::Right); Key(EKeys::Right); Key(EKeys::Right); Key(EKeys::Enter);
+        Next(); break;
+    case 108:
+        if (Now-StageStarted<.35) return;
+        {
+            FVector2D Center;
+            Require(HUD->ValidateLayout() && !HUD->FindButton(TEXT("ApplyOptions"),Center),
+                TEXT("keyboard switches to the controls tab with compact layout intact"));
+        }
+        FScreenshotRequest::RequestScreenshot(TEXT("OKRT_KeyboardOptions.png"),false,false);
+        Next(); break;
+    case 109:
+        if (Now-StageStarted<.3) return;
         Require(UGameplayStatics::DeleteGameInSlot(SaveSlot(),0),TEXT("automation cleans isolated save slot"));
         UE_LOG(LogTemp,Display,TEXT("OK_RT_MODERN: PASS"));
         FPlatformMisc::RequestExit(false); bModernSmoke=bSmoke=false; break;
