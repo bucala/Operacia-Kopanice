@@ -117,7 +117,10 @@ lib.connect_material_property(alpha,'',ue.MaterialProperty.MP_OPACITY)
 lib.recompile_material(overlay)
 ue.EditorAssetLibrary.save_loaded_asset(overlay,only_if_is_dirty=False)
 
-for name,mat in [('SM_OK_WinterGround',materials['Snow']),('SM_OK_WinterCobbles',materials['Stone']),('SM_OK_RiverSurface',materials['Water']),('SM_OK_WoodenPaths',materials['Wood']),('SM_OK_SupplyCrate',materials['Wood'])]:
+# The first import precedes refine_surface_transitions.py.
+path_material = (ue.load_asset(root+'/M_PlankPath') if ue.EditorAssetLibrary.does_asset_exist(root+'/M_PlankPath')
+                 else materials['Wood'])
+for name,mat in [('SM_OK_WinterGround',materials['Snow']),('SM_OK_WinterCobbles',materials['Stone']),('SM_OK_RiverSurface',materials['Water']),('SM_OK_WoodenPaths',path_material),('SM_OK_SupplyCrate',materials['Wood'])]:
     task=ue.AssetImportTask()
     task.filename=str(source/(name+'.fbx'))
     task.destination_path=root

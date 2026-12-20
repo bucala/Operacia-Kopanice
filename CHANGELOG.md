@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Winter paths
+
+- Blend cobble shoulders into the surrounding snow and vary exposed stone grain.
+- Give planks directional grain and snow along their edges while keeping supply crates separate.
+
 ### Snow tracks
 
 - Align boot soles with the direction of the feet and add a shaded tread and raised powder rim.

@@ -69,16 +69,43 @@ float weather=.5+.5*cos(P.y*.062+sin(P.x*.074));
 float3 timber=lerp(float3(.135,.092,.069),float3(.235,.175,.136),weather)*grain;
 return lerp(timber,snow,dust*(.09+.66*upward));
 ''',
-'Stone':road+snow+'''
-float grainDrift = cos(P.x*.083+sin(P.y*.074)*2);
-float wornEdge = smoothstep(54,132,d + 48*(n-.5) + 15*sin(P.y*.041+P.x*.021) + 9*grainDrift);
-float footprint = max(length(ddx(P.xy)),length(ddy(P.xy)));
-float grain = sin(P.x*.29+sin(P.y*.17))*sin(P.y*.23);
-grain *= 1-smoothstep(2,9,footprint);
-float mottling = .5+.5*sin(P.x*.059+1.6*sin(P.y*.073))*cos(P.y*.048);
-float3 rock = lerp(float3(.15,.16,.18),float3(.36,.33,.31),mottling) + grain*.029;
-float powder = saturate(.03+.18*n+.84*wornEdge+.16*(mottling-.5));
-return lerp(rock,snow,powder);
+'PlankPath':snow+powder+'''
+// Rotate into the nearest boardwalk's grain (layout in Tools/build_paving.py).
+float2 board=0;
+float nearest=1e9;
+''' + ''.join('''
+{{
+    float2 v=P.xy-float2({},{});
+    if (dot(v,v)<nearest) {{
+        nearest=dot(v,v);
+        float a=radians({}.0);
+        board=float2(dot(v,float2(cos(a),sin(a))),dot(v,float2(-sin(a),cos(a))));
+    }}
+}}
+'''.format(x,y,angle) for x,y,angle in
+    [(180,1080,12),(540,1440,-8),(1440,900,22),(1620,360,-12),(1800,1080,10)])+'''
+float id=floor((board.x+10)/20);
+float lateral=board.x-20*id;
+float grainCoord=lateral+1.15*sin(board.y*.054+id)+.4*sin(board.y*.16);
+float grain=field.sampleField(float2(grainCoord*.74+id*13,board.y*.034)).x;
+float wear=field.sampleField(board*float2(.21,.045)).x;
+float3 oak=lerp(float3(.105,.074,.064),float3(.295,.233,.202),
+    .28*frac(id*.618+.32)+.37*wear+.35*lerp(.5,grain,1-smoothstep(.55,2.4,pixelSpan)));
+float edge=max(abs(board.x)-66,abs(board.y)-77);
+float seam=smoothstep(5,9,abs(lateral));
+float cover=smoothstep(-19,10,edge+38*(drift-.5)+24*(wear-.5)+9*sin(id*3.7));
+float frost=saturate(.025+.60*cover+.18*seam*drift+.24*smoothstep(.59,.87,drift));
+return lerp(oak,snow+float3(.31,.28,.23)*(drift-.5),frost);
+''',
+'Stone':road+snow+powder+'''
+float coarse=field.sampleField(P.xy*.049).x;
+float grit=lerp(.5,field.sampleField(P.xy*.26).x,1-smoothstep(1,4,pixelSpan));
+float3 rock=lerp(float3(.122,.129,.15),float3(.38,.337,.31),.65*coarse+.35*grit);
+float shoulder=smoothstep(49,131,d+47*(drift-.5)+23*(n-.5)+31*(coarse-.5));
+float slope=abs(normalize(cross(ddy(P),ddx(P))).z);
+float packed=.025+.105*drift+.135*(1-smoothstep(.72,.99,slope));
+float cover=saturate(lerp(packed,1,shoulder)+.12*(grit-.5)*(1-shoulder));
+return lerp(rock,snow+float3(.31,.28,.23)*(drift-.5),cover);
 ''',
 'Snow':road+snow+powder+channel+'''
 float brokenEdge=abs(x)+away*(shoal*6+13*(drift-.5));
@@ -87,7 +114,7 @@ float wet=1-smoothstep(-39,-17,P.z+9*(drift-.5));
 float3 shelf=lerp(float3(.55,.66,.79),float3(.115,.17,.205),wet);
 float lane=1-smoothstep(38,150,d+47*(drift-.5)+23*(n-.5));
 float3 packed=lerp(float3(.23,.255,.30),float3(.54,.60,.69),n);
-float3 surface=lerp(snow,packed,lane*.87);
+float3 surface=lerp(snow,packed,lane*.63);
 return lerp(surface,shelf,bank*.92)+float3(.31,.28,.23)*(drift-.5);
 ''',
 'ForestSnow':snow+powder+'''
@@ -128,6 +155,9 @@ float2 slope=float2(.018*bend,.013*sin(q.y*.025+x*.05+bend));
 slope+=float2(.024*ripple-.017*fine,.017*ripple+.019*fine)*detail;
 return normalize(float3(slope*(1-.85*ice),1));
 '''
+# Crates retain their own wood shading, independent of the footpath layout.
+if not ue.EditorAssetLibrary.does_asset_exist(root+'M_PlankPath'):
+    assert ue.EditorAssetLibrary.duplicate_asset(root+'M_Wood',root+'M_PlankPath')
 for name,code in codes.items():
     mat=ue.load_asset(root+'M_'+name)
     assert mat
@@ -161,7 +191,7 @@ for name,code in codes.items():
         if expression.get_editor_property('code') != source:
             expression.set_editor_property('code',source)
             changed = True
-    if name == 'Stone':
+    if name in ('Stone','PlankPath'):
         # Additional missions reposition and scale this same authored road mesh.
         # Use its original coordinates for centre lines and powder everywhere.
         position, = lib.get_inputs_for_material_expression(mat,node)
@@ -180,3 +210,9 @@ for name,code in codes.items():
     lib.recompile_material(mat)
     assert ue.EditorAssetLibrary.save_loaded_asset(mat,only_if_is_dirty=False)
     ue.log('OK_SURFACE_REFINED '+name)
+
+paths=ue.load_asset(root+'SM_OK_WoodenPaths')
+planks=ue.load_asset(root+'M_PlankPath')
+if paths.get_material(0)!=planks:
+    paths.set_material(0,planks)
+    assert ue.EditorAssetLibrary.save_loaded_asset(paths,only_if_is_dirty=False)

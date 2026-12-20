@@ -20,7 +20,7 @@ if '-OKImportPaving' not in ue.SystemLibrary.get_command_line():
         for point in points:
             print(round(point.x),round(point.y),round(point.z,4),sep=',',file=stream)
 else:
-    for name,material in [('SM_OK_WinterCobbles','M_Stone'),('SM_OK_WoodenPaths','M_Wood')]:
+    for name,material in [('SM_OK_WinterCobbles','M_Stone'),('SM_OK_WoodenPaths','M_PlankPath')]:
         mat=ue.load_asset(root+'/'+material)
         assert mat and (source/(name+'.fbx')).is_file()
         task=ue.AssetImportTask()

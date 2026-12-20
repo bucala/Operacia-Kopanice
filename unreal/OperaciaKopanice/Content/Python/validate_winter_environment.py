@@ -2,7 +2,7 @@
 import unreal as ue
 
 root='/Game/Kopanice/WinterGround'
-for name,material in [('SM_OK_WinterGround','M_Snow'),('SM_OK_WinterCobbles','M_Stone'),('SM_OK_RiverSurface','M_Water'),('SM_OK_WoodenPaths','M_Wood'),('SM_OK_SupplyCrate','M_Wood')]:
+for name,material in [('SM_OK_WinterGround','M_Snow'),('SM_OK_WinterCobbles','M_Stone'),('SM_OK_RiverSurface','M_Water'),('SM_OK_WoodenPaths','M_PlankPath'),('SM_OK_SupplyCrate','M_Wood')]:
     mesh=ue.load_asset(root+'/'+name)
     mat=ue.load_asset(root+'/'+material)
     assert isinstance(mesh,ue.StaticMesh) and isinstance(mat,ue.Material),name
