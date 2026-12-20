@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Cabin surroundings
+
+- Shape snowbanks around cabin walls using village terrain samples, with gaps for approaches and patrols.
+- Add low snow-covered shrubs to village outskirts and campaign cabins without changing cover or navigation.
+
 ### Winter paths
 
 - Blend cobble shoulders into the surrounding snow and vary exposed stone grain.
