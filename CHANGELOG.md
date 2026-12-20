@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Compact operations menu
+
+- Stack mission thumbnails and briefing details in narrow windows, with separate Start and Back buttons.
+- Fit interface settings above the footer and distinguish hover from the selected tab.
+
 ### Compact HUD and Slovak feedback
 
 - Keep simulation state visible and dismiss routine notifications after four seconds.

@@ -14,7 +14,9 @@ void AOKRTHUD::MenuAction(FName Id,FName Image,const FString& Text,FVector2D P,F
     const FBox2D Bounds(P,P+Size);
     float X=0,Y=0;
     const bool Hover=PlayerOwner->GetMousePosition(X,Y) && Bounds.IsInsideOrOn(FVector2D(X,Y));
-    Plate(P.X,P.Y,Size.X,Size.Y,Active || Hover,true);
+    Plate(P.X,P.Y,Size.X,Size.Y,Active,true);
+    if (Hover && !Active)
+        DrawLine(P.X+18,P.Y+Size.Y-4,P.X+Size.X-18,P.Y+Size.Y-4,FLinearColor(.91f,.69f,.35f),1);
     if (!Image.IsNone()) Icon(Image,P.X+10,P.Y+(Size.Y-22)/2,22,FLinearColor(.92f,.74f,.38f));
     Label(Text,P.X+(Image.IsNone() ? 12 : 44),P.Y+(Size.Y-16)/2,1.f,
         Active ? FLinearColor(1.f,.88f,.60f) : FLinearColor(.89f,.85f,.77f));
@@ -75,33 +77,41 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
     else if (Current==EOKMenuPage::Missions || Current==EOKMenuPage::Briefing)
     {
         const auto& M=OKMissions::Get(G->PreviewMission);
-        const float Column=(MW-18)*.5f;
-        const float Right=X+Column+18;
+        const bool Stacked=W<620;
+        const float Column=Stacked ? MW : (MW-18)*.5f;
+        const float Right=Stacked ? X : X+Column+18;
         Plate(X+MW*.30f,Y,MW*.40f,30,true,true);
         Label(TEXT("OPERÁCIE"),X+MW*.30f+22,Y+7,1.f,Gold);
-        const float SelectorY=Y+40;
+        const float SelectorY=Y+36;
         auto Browse=[G](int32 Direction)
         {
             G->PreviewMission=(G->PreviewMission+Direction+OKMissions::Count)%OKMissions::Count;
         };
-        MenuAction(TEXT("PreviousRegion"),TEXT("arrow_left"),TEXT(""),{X,SelectorY},{42,36},[Browse](){ Browse(-1); });
-        MenuAction(TEXT("NextRegion"),TEXT("arrow_right"),TEXT(""),{X+Column-42,SelectorY},{42,36},[Browse](){ Browse(1); });
+        MenuAction(TEXT("PreviousRegion"),TEXT("arrow_left"),TEXT(""),{X,SelectorY},{44,32},[Browse](){ Browse(-1); });
+        MenuAction(TEXT("NextRegion"),TEXT("arrow_right"),TEXT(""),{X+Column-44,SelectorY},{44,32},[Browse](){ Browse(1); });
         const TCHAR* Regions[]={TEXT("Myjavské kopanice"),TEXT("Biele Karpaty"),TEXT("Kopaničiarska osada")};
-        Label(Regions[M.Id],X+53,SelectorY+10,Compact ? .80f : 1.f,Gold);
+        Label(Regions[M.Id],X+56,SelectorY+8,Compact ? .80f : 1.f,Gold);
         const float Thumb=(Column-12)/3;
+        const float TileY=SelectorY+37;
+        const float TileHeight=Stacked ? 48 : 63;
         for (int32 I=0;I<OKMissions::Count;++I)
         {
-            const float TX=X+I*(Thumb+6), TY=SelectorY+48;
-            MenuAction(FName(*FString::Printf(TEXT("Mission%d"),I)),NAME_None,TEXT(""),{TX,TY},{Thumb,63},
+            const float TX=X+I*(Thumb+6);
+            MenuAction(FName(*FString::Printf(TEXT("Mission%d"),I)),NAME_None,TEXT(""),{TX,TileY},{Thumb,TileHeight},
                 [G,I](){ G->PreviewMission=I; },M.Id==I);
-            MissionPreview(I,TX+15,TY+5,Thumb-30,42,M.Id==I);
-            Label(FString::Printf(TEXT("%02d"),I+1),TX+17,TY+47,.8f,Gold);
+            MissionPreview(I,TX+15,TileY+5,Thumb-30,TileHeight-13,M.Id==I);
+            Plate(TX+14,TileY+TileHeight-21,35,17,M.Id==I,true);
+            Label(FString::Printf(TEXT("%02d"),I+1),TX+23,TileY+TileHeight-19,.73f,Gold);
         }
-        Plate(X,SelectorY+125,Column,29,false,true);
-        Label(TEXT("Štandardný režim"),X+17,SelectorY+132,.88f);
-        const float DetailY=SelectorY, DetailH=Footer-DetailY-7;
+        if (!Stacked)
+        {
+            Plate(X,TileY+TileHeight+12,Column,29,false,true);
+            Label(TEXT("Štandardný režim"),X+17,TileY+TileHeight+19,.88f);
+        }
+        const float DetailY=Stacked ? TileY+TileHeight+7 : SelectorY;
+        const float DetailH=Footer-DetailY-7;
         Plate(Right,DetailY,Column,DetailH);
-        const float ImageH=FMath::Clamp(DetailH-185,28.f,155.f);
+        const float ImageH=FMath::Clamp(DetailH-(Stacked ? 130.f : 185.f),26.f,155.f);
         MissionPreview(M.Id,Right+10,DetailY+10,Column-20,ImageH,true);
         const float TextY=DetailY+ImageH+16;
         Label(TEXT("MISIA"),Right+12,TextY,.76f,Gold);
@@ -111,9 +121,20 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
             TEXT("Získajte dokumenty z tábora a odveďte tím k východu."),
             TEXT("Vyraďte veliteľské stanovište a ustúpte s celým tímom.")};
         Wrap(Goals[M.Id],Right+12,TextY+52,Column-24,.86f);
-        Label(G->MissionCompleted(M.Id) ? TEXT("Postup   1 / 1") : TEXT("Postup   0 / 1"),Right+12,Footer-63,.8f,Gold);
-        MenuAction(TEXT("Deploy"),TEXT("play"),TEXT("ŠTART HRY"),{Right+10,Footer-48},{Column-20,34},
-            [G](){ G->StartMission(G->PreviewMission); },true);
+        const FString Progress=G->MissionCompleted(M.Id) ? TEXT("Postup   1 / 1") : TEXT("Postup   0 / 1");
+        if (Stacked)
+        {
+            Label(TEXT("Štandardný režim"),Right+12,Footer-32,.77f,Gold);
+            Label(Progress,Right+Column-88,Footer-32,.77f,Gold);
+            MenuAction(TEXT("Deploy"),TEXT("play"),TEXT("ŠTART HRY"),{Right+Column-155,Footer},{155,40},
+                [G](){ G->StartMission(G->PreviewMission); },true);
+        }
+        else
+        {
+            Label(Progress,Right+12,Footer-63,.8f,Gold);
+            MenuAction(TEXT("Deploy"),TEXT("play"),TEXT("ŠTART HRY"),{Right+10,Footer-48},{Column-20,34},
+                [G](){ G->StartMission(G->PreviewMission); },true);
+        }
         Back();
     }
     else if (Current==EOKMenuPage::Options)
@@ -144,10 +165,11 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
         }
         if (OptionsTab==2)
         {
+            const float RowStep=FMath::Min(56.f,(Footer-Y-118)/3);
             Toggle(TEXT("Cones"),TEXT("Zorné kužele"),64,G->bCones,[G](){ G->ToggleCones(); });
-            Toggle(TEXT("Routes"),TEXT("Trasy rozkazov"),120,G->bPathPreview,[G](){ G->bPathPreview=!G->bPathPreview; G->SavePreferences(); });
-            Toggle(TEXT("Markers"),TEXT("Značky cieľov"),176,G->bObjectiveMarkers,[G](){ G->bObjectiveMarkers=!G->bObjectiveMarkers; G->SavePreferences(); });
-            Toggle(TEXT("PartyMarkers"),TEXT("Značky tímu"),232,G->bPartyMarkers,[G](){ G->bPartyMarkers=!G->bPartyMarkers; G->SavePreferences(); });
+            Toggle(TEXT("Routes"),TEXT("Trasy rozkazov"),64+RowStep,G->bPathPreview,[G](){ G->bPathPreview=!G->bPathPreview; G->SavePreferences(); });
+            Toggle(TEXT("Markers"),TEXT("Značky cieľov"),64+RowStep*2,G->bObjectiveMarkers,[G](){ G->bObjectiveMarkers=!G->bObjectiveMarkers; G->SavePreferences(); });
+            Toggle(TEXT("PartyMarkers"),TEXT("Značky tímu"),64+RowStep*3,G->bPartyMarkers,[G](){ G->bPartyMarkers=!G->bPartyMarkers; G->SavePreferences(); });
         }
         if (OptionsTab==3)
         {
@@ -177,7 +199,7 @@ void AOKRTHUD::DrawMenu(AOKRTGameMode* G,float W,float H)
     {
         const bool Restarting=Current==EOKMenuPage::ConfirmRestart;
         Label(Restarting ? TEXT("Reštartovať aktuálnu misiu?") : TEXT("Ukončiť hru?"),X,Y,1.3f,Gold);
-        Wrap(TEXT("Rozpracovany postup tejto misie sa strati. Dokoncene operacie a nastavenia zostanu ulozene."),X,Y+54,MW,1.05f);
+        Wrap(TEXT("Rozpracovaný postup tejto misie sa stratí. Dokončené operácie a nastavenia zostanú uložené."),X,Y+54,MW,1.05f);
         Back();
         MenuAction(TEXT("Confirm"),Restarting ? TEXT("rotate_ccw") : TEXT("menu"),Restarting ? TEXT("Reštartovať") : TEXT("Ukončiť"),FVector2D(X+MW-180,Footer),FVector2D(180,40),[G,Restarting,this](){ if (Restarting) G->Restart(); else PlayerOwner->ConsoleCommand(TEXT("quit")); });
     }
